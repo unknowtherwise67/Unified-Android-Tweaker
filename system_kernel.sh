@@ -109,18 +109,13 @@ write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_max 1024
 
 write /proc/ppm/enabled 1
-write /proc/ppm/policy_status 0 0
-write /proc/ppm/policy_status 1 0
-write /proc/ppm/policy_status 2 0
-write /proc/ppm/policy_status 3 0
-write /proc/ppm/policy_status 4 0
-write /proc/ppm/policy_status 5 0
-write /proc/ppm/policy_status 6 0
-write /proc/ppm/policy_status 7 0
-write /proc/ppm/policy_status 8 0
-write /proc/ppm/policy_status 9 0
-write /proc/ppm/policy_status 10 0
-write /proc/ppm/policy_status 11 0
+
+cat /proc/ppm/policy_status | while read -r line; do
+    idx=$(echo "$line" | sed -n 's/^\[\([0-9][0-9]*\)\].*/\1/p')
+    if [ -n "$idx" ]; then
+        echo "$idx 0" > /proc/ppm/policy_status
+    fi
+done
 
 # Schedulers
 KVER=$(uname -r)
