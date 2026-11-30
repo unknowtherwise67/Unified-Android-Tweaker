@@ -57,11 +57,45 @@ settings put global permissions_hub_enabled 1
 settings put global cached_apps_freezer_enabled 0
 settings put global app_profiler_enabled 0
 settings put global background_process_limit -1
+settings put secure adaptive_connectivity_enabled 0 2>/dev/null
+settings put global wifi_sleep_policy 2 2>/dev/null
+settings put global hibernating_enabled 0 2>/dev/null
+settings put global auto_revoke_permissions_disabled 1 2>/dev/null
 
 dumpsys deviceidle unforce 2> /dev/null
-dumpsys deviceidle enable all 2> /dev/null
+dumpsys deviceidle disable 2>/dev/null
 dumpsys battery reset 2> /dev/null
 dumpsys deviceidle disable
+
+run_whitelist() {
+    if command -v cmd >/dev/null 2>&1 && cmd deviceidle whitelist "$@" >/dev/null 2>&1; then
+        return 0
+    fi
+    dumpsys deviceidle whitelist "$@" >/dev/null 2>&1
+}
+PKGS=""
+if command -v pm >/dev/null 2>&1; then
+    PKGS="$(pm list packages 2>/dev/null | sed 's/^package://; s/\r$//' | sort -u)"
+fi
+if [ -z "$PKGS" ] && [ -r /data/system/packages.list ]; then
+    PKGS="$(awk '{print $1}' /data/system/packages.list 2>/dev/null | sort -u)"
+fi
+if [ -z "$PKGS" ]; then
+    return 0
+fi
+SDK_INT="$(getprop ro.build.version.sdk 2>/dev/null)"
+case "$SDK_INT" in
+    ''|*[!0-9]*) SDK_INT=0 ;;
+esac
+COUNT=0
+for pkg in $PKGS; do
+    [ -z "$pkg" ] && continue
+    run_whitelist "+$pkg"
+    if [ "$SDK_INT" -ge 28 ] && command -v am >/dev/null 2>&1; then
+        am set-standby-bucket "$pkg" active >/dev/null 2>&1
+    fi
+    COUNT=$((COUNT + 1))
+done
 
 # Manufacturer/Brand Device Specific/Other Settings
 settings put global adaptive_fast_charging 1
