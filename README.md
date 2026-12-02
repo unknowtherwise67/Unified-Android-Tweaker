@@ -3,9 +3,7 @@
 - An Android All-In-One, Universal, Customized Mods and Tweaks Root Module. Install, Reboot and Forget.
 - Feature:
 - Fine-tune Android System/User/Kernel Settings, Tunables and Parameters.
-- Configurable ZRAM Swap Virtual Memory (Improve system performance and system multitaskings in some cases).
-- Developed and designed for user-configurables.
-- Non-intrusive and systemless (Except system_settings).
+- Non-intrusive and systemless (Except system_settings.sh).
 - Open-Source complilance.
 
 # System-Thermal-Modifications:
@@ -53,7 +51,6 @@
 
 ## Credits:
 - [tytydrago](https://github.com/tytydraco): KTweak.
-- [reiryuki](https://github.com/reiryuki): ZRAM Swap Configurator.
 - [topjohnwu](https://github.com/topjohnwu): MagiskROOT, Zygisk, Root Module Platforms, SuperUser and MagiskBOOT.
 - [tiann](https://github.com/tiann): KernelSU ROOT and other features from Magisk.
 - [osm0sis](https://github.com/osm0sis): Installable ZIPs and other stuffs.
