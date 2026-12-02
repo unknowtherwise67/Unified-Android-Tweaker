@@ -607,4 +607,5 @@ do
     write "$governor/sched_freq_dec_notify" 200000
     write "$governor/up_throttle_nsec" 1000000
     write "$governor/down_throttle_nsec" 4000000
+    write "$governor/hispeed_freq" 1000000000
 done
