@@ -6,6 +6,13 @@ ui_print ""
 ui_print "- Preparing..."
 ui_print "- Installing..."
 
+set_perm_recursive "$MODPATH" 0 0 0755 0644
+set_perm "$MODPATH/service.sh" 0 0 0755
+set_perm "$MODPATH/system_settings.sh" 0 0 0755
+set_perm "$MODPATH/system_kernel.sh" 0 0 0755
+set_perm "$MODPATH/system_governors.sh" 0 0 0755
+set_perm "$MODPATH/system_cpu_gpu_power.sh" 0 0 0755
+
 # Android System Kernel Modifications
 ui_print ""
 ui_print "- Fine-tunning Android System/User/Kernel settings, tunables and other parameters..."
@@ -17,61 +24,38 @@ ui_print "- Completed."
 
 # ZRAM/Swap Virtual Memory
 ui_print ""
-ZRAM=$MODPATH/system_virtual_memory.sh
-if [ ! -f $ZRAM ]; then
-  touch $ZRAM
+# User Configurable
+# ZRAM Size as a percentage of total device RAM.
+# Default: 100 (equal to total device RAM)
+# Set to 0 to completely disable ZRAM.
+ZRAM_PERCENT=100
+
+# ZRAM Compression Algorithm (e.g., lz4, zstd, lzo, lzo-rle, deflate)
+# Leave empty ("") to keep the system's default/untouched compression algorithm.
+# If the specified algorithm is not supported by the kernel, it will fall back
+# to the first available algorithm detected.
+ZRAM_ALGO=""
+# Installations
+case "$ZRAM_PERCENT" in
+    ''|*[!0-9]*)
+        ui_print "! Invalid ZRAM Configured Settings ('$ZRAM_PERCENT'), Setting back to 100%"
+        ZRAM_PERCENT=100
+        ;;
+esac
+TARGET_SERVICE="$MODPATH/service.sh"
+TMP_SERVICE="${TARGET_SERVICE}.tmp"
+if [ -f "$TARGET_SERVICE" ]; then
+    awk -v pct="$ZRAM_PERCENT" -v algo="$ZRAM_ALGO" '
+        /^ZRAM_PERCENT=/ { print "ZRAM_PERCENT=" pct; next }
+        /^ZRAM_ALGO=/    { print "ZRAM_ALGO=\"" algo "\""; next }
+        { print }
+    ' "$TARGET_SERVICE" > "$TMP_SERVICE" && mv -f "$TMP_SERVICE" "$TARGET_SERVICE"
 fi
-VAL=`grep_prop zram.resize $ZRAM`
-ZRAM=/block/zram0
-FILE=/sys$ZRAM/disksize
-FILE2=/sys$ZRAM/comp_algorithm
-CUR=`cat $FILE`
-CUR2=`cat $FILE2`
-if [ "$VAL" == 0 ]; then
-  ui_print "- System ZRAM/Swap Virtual Memory will be DISABLED."
-  ui_print ""
+ui_print "- Configured ZRAM Size: ${ZRAM_PERCENT}% of Device RAM"
+if [ -z "$ZRAM_ALGO" ]; then
+    ui_print "- Configured ZRAM Algorithm: Untouched (System Default)"
 else
-  MemTotal=`awk '/MemTotal/ {print $2}' /proc/meminfo`
-  ui_print "- Modifying $FILE..."
-  sed -i 's|#o||g' $MODPATH/service.sh
-  if echo "$VAL" | grep -q %; then
-    ui_print "  to $VAL of RAM size."
-    VAL=`echo "$VAL" | sed 's|%||g'`
-    let RES="$MemTotal * $VAL / 100 * 1024"
-    ui_print "  ($RES Byte)"
-    sed -i "s|VAR|$VAL|g" $MODPATH/service.sh
-    sed -i 's|#%||g' $MODPATH/service.sh
-  elif [ "$VAL" ]; then
-    ui_print "  to $VAL Byte."
-    sed -i "s|DISKSIZE=|DISKSIZE=$VAL|g" $MODPATH/service.sh
-  else
-    ui_print "  to 100% of RAM size."
-    let RES="$MemTotal * 1024"
-    ui_print "  ($RES Byte)"
-    sed -i "s|VAR|100|g" $MODPATH/service.sh
-    sed -i 's|#%||g' $MODPATH/service.sh
-  fi
-  ui_print ""
-  VAL=`grep_prop zram.algo $ZRAM`
-  if [ "$VAL" ]; then
-    if grep -q "$VAL" $FILE2; then
-      ui_print "- Modifying $FILE2..."
-      ui_print "  to $VAL"
-      sed -i "s|ALGO=|ALGO=$VAL|g" $MODPATH/service.sh
-    else
-      ui_print "! $VAL is Unsupported"
-      ui_print "  in $FILE2"
-    fi
-    ui_print ""
-  fi
-  VAL=`grep_prop zram.prio $ZRAM`
-  if [ "$VAL" ]; then
-    ui_print "- Modifying Swap Priority to $VAL..."
-    sed -i "s|PRIO=|PRIO=$VAL|g" $MODPATH/service.sh
-  else
-    ui_print "- Modifying Swap Priority to 0..."
-    sed -i 's|PRIO=|PRIO=0|g' $MODPATH/service.sh
-  fi
+    ui_print "- Configured ZRAM Algorithm: $ZRAM_ALGO"
 fi
 
 # Completions

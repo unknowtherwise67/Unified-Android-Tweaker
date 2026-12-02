@@ -25,19 +25,6 @@ do
 	done
 done
 
-for gpu in /sys/*/kgsl/kgsl-3d0/devfreq /sys/*/gpu/
-do
-	available_governors="$(cat "$gpu/gpu_available_governor")"
-	for governor in 
-	do
-		if [[ "$available_governors" == *"$governor"* ]]
-		then
-			write "$gpu/gpu_governor" "$governor"
-			break
-		fi
-	done
-done
-
 # I/O SCHEDULERS
 for queue in /sys/*/*/queue
 do
