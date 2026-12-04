@@ -369,14 +369,14 @@ for dev_dir in /sys/block/*; do
     write "$queue/rq_affinity" 2
     if [ "$is_rotational" -eq 1 ]; then
         write "$queue/rotational" 1
-        write "$queue/read_ahead_kb" 2048
+        write "$queue/read_ahead_kb" 1024
         write "$queue/nomerges" 0
-        write "$queue/nr_requests" 256
+        write "$queue/nr_requests" 128
     else
         write "$queue/rotational" 0
-        write "$queue/read_ahead_kb" 128
+        write "$queue/read_ahead_kb" 4
         write "$queue/nomerges" 2
-        write "$queue/nr_requests" 128
+        write "$queue/nr_requests" 4
     fi
     iosched="$queue/iosched"
     [ -d "$iosched" ] || continue
