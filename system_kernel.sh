@@ -72,9 +72,6 @@ write /sys/module/ged/parameters/is_GED_KPI_enabled 1
 write /sys/module/ged/parameters/enable_game_self_frc_detect 1
 write /sys/module/ged/parameters/ged_boost_enable 1
 write /sys/module/ged/parameters/gx_3D_benchmark_on 1
-write /sys/module/ged/parameters/cpu_boost_policy 100
-write /sys/module/ged/parameters/ged_smart_boost 100
-write /sys/module/ged/parameters/gx_fb_dvfs_margin 100
 write /sys/module/ged/parameters/gx_tb_dvfs_margin 0
 write /sys/module/ged/parameters/target_t_cpu_remained 0
 write /sys/module/ged/parameters/gpu_debug_enable 0
@@ -107,6 +104,11 @@ write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_max 1024
 
+write /sys/module/ged/loading_base_dvfs_step 50
+write /sys/module/ged/parameters/cpu_boost_policy 50
+write /sys/module/ged/parameters/ged_smart_boost 50
+write /sys/module/ged/parameters/gx_fb_dvfs_margin 50
+
 write /proc/ppm/enabled 1
 
 cat /proc/ppm/policy_status | while read -r line; do
@@ -121,10 +123,8 @@ KVER=$(uname -r)
 K_MAJ=$(echo "$KVER" | cut -d. -f1)
 K_MIN=$(echo "$KVER" | cut -d. -f2)
 K_NUM=$((K_MAJ * 100 + K_MIN))
-
 API_LEVEL=$(getprop ro.build.version.sdk 2>/dev/null)
 [ -z "$API_LEVEL" ] && API_LEVEL=0
-
 NCPU=$(nproc 2>/dev/null)
 [ -z "$NCPU" ] && NCPU=8
 ALL_CPU_MASK=$((1))
@@ -135,7 +135,6 @@ while [ "$i" -lt "$NCPU" ]; do
 done
 ALL_CPU_MASK=$((ALL_CPU_MASK - 1))
 [ "$ALL_CPU_MASK" -le 0 ] && ALL_CPU_MASK="255"
-
 for sched in /proc/sys/kernel /sys/kernel/debug /sys/kernel/debug/sched
 do
 	write "$sched/sched_task_unfilter_period" 200000000
@@ -359,6 +358,7 @@ for dev_dir in /sys/block/*; do
     esac
     queue="$dev_dir/queue"
     [ -d "$queue" ] || continue
+
     if [ -f "$queue/rotational" ]; then
         is_rotational=$(cat "$queue/rotational")
     else
@@ -369,14 +369,14 @@ for dev_dir in /sys/block/*; do
     write "$queue/rq_affinity" 2
     if [ "$is_rotational" -eq 1 ]; then
         write "$queue/rotational" 1
-        write "$queue/read_ahead_kb" 1024
-        write "$queue/nomerges" 0
+        write "$queue/nomerges" 2
         write "$queue/nr_requests" 128
+        write "$queue/read_ahead_kb" 2048
     else
         write "$queue/rotational" 0
-        write "$queue/read_ahead_kb" 4
-        write "$queue/nomerges" 2
-        write "$queue/nr_requests" 4
+        write "$queue/nomerges" 0
+        write "$queue/nr_requests" 128
+        write "$queue/read_ahead_kb" 256
     fi
     iosched="$queue/iosched"
     [ -d "$iosched" ] || continue
@@ -386,32 +386,32 @@ for dev_dir in /sys/block/*; do
     [ -f "$iosched/fore_timeout" ] && write "$iosched/fore_timeout" 5
     [ -f "$iosched/back_timeout" ] && write "$iosched/back_timeout" 10
     [ -f "$iosched/timeout_sync" ] && write "$iosched/timeout_sync" 10
-    [ -f "$iosched/slice_async_rq" ] && write "$iosched/slice_async_rq" 1
-    [ -f "$iosched/writes_starved" ] && write "$iosched/writes_starved" 3
-    [ -f "$iosched/async_depth" ] && write "$iosched/async_depth" 8
+    [ -f "$iosched/slice_async_rq" ] && write "$iosched/slice_async_rq" 2
+    [ -f "$iosched/writes_starved" ] && write "$iosched/writes_starved" 2
+    [ -f "$iosched/async_depth" ] && write "$iosched/async_depth" 16
     [ -f "$iosched/io_threshold" ] && write "$iosched/io_threshold" 16
-    [ -f "$iosched/quantum" ] && write "$iosched/quantum" 8
+    [ -f "$iosched/quantum" ] && write "$iosched/quantum" 16
     [ -f "$iosched/fifo_batch" ] && write "$iosched/fifo_batch" 16
     [ -f "$iosched/slice_async" ] && write "$iosched/slice_async" 10
     [ -f "$iosched/slice_sync" ] && write "$iosched/slice_sync" 10
-    [ -f "$iosched/max_budget" ] && write "$iosched/max_budget" 16
-    [ -f "$iosched/fifo_expire_async" ] && write "$iosched/fifo_expire_async" 30
-    [ -f "$iosched/read_expire" ] && write "$iosched/read_expire" 50
-    [ -f "$iosched/fifo_expire_sync" ] && write "$iosched/fifo_expire_sync" 50
-    [ -f "$iosched/target_latency" ] && write "$iosched/target_latency" 100
-    [ -f "$iosched/write_expire" ] && write "$iosched/write_expire" 100
-    [ -f "$iosched/aging_expire" ] && write "$iosched/aging_expire" 5000
-    [ -f "$iosched/prio_aging_expire" ] && write "$iosched/prio_aging_expire" 10000
-    [ -f "$iosched/slice_sync_us" ] && write "$iosched/slice_sync_us" 10000
-    [ -f "$iosched/slice_async_us" ] && write "$iosched/slice_async_us" 5000
-    [ -f "$iosched/target_latency_us" ] && write "$iosched/target_latency_us" 100000
-    [ -f "$iosched/read_lat_nsec" ] && write "$iosched/read_lat_nsec" 1000000
+    [ -f "$iosched/max_budget" ] && write "$iosched/max_budget" 32
+    [ -f "$iosched/fifo_expire_async" ] && write "$iosched/fifo_expire_async" 25
+    [ -f "$iosched/read_expire" ] && write "$iosched/read_expire" 30
+    [ -f "$iosched/fifo_expire_sync" ] && write "$iosched/fifo_expire_sync" 40
+    [ -f "$iosched/target_latency" ] && write "$iosched/target_latency" 60
+    [ -f "$iosched/write_expire" ] && write "$iosched/write_expire" 80
+    [ -f "$iosched/aging_expire" ] && write "$iosched/aging_expire" 3000
+    [ -f "$iosched/prio_aging_expire" ] && write "$iosched/prio_aging_expire" 5000
+    [ -f "$iosched/slice_sync_us" ] && write "$iosched/slice_sync_us" 8000
+    [ -f "$iosched/slice_async_us" ] && write "$iosched/slice_async_us" 4000
+    [ -f "$iosched/target_latency_us" ] && write "$iosched/target_latency_us" 60000
+    [ -f "$iosched/read_lat_nsec" ] && write "$iosched/read_lat_nsec" 500000
     [ -f "$iosched/write_lat_nsec" ] && write "$iosched/write_lat_nsec" 1000000
     [ -f "$iosched/strict_guarantees" ] && write "$iosched/strict_guarantees" 0
     [ -f "$iosched/cpq_log" ] && write "$iosched/cpq_log" 0
     [ -f "$iosched/slice_idle" ] && write "$iosched/slice_idle" 0
     [ -f "$iosched/group_idle" ] && write "$iosched/group_idle" 0
-    [ -f "$iosched/low_latency" ] && write "$iosched/low_latency" 0
+    [ -f "$iosched/low_latency" ] && write "$iosched/low_latency" 1
     [ -f "$iosched/slice_idle_us" ] && write "$iosched/slice_idle_us" 0
     [ -f "$iosched/group_idle_us" ] && write "$iosched/group_idle_us" 0
 done
@@ -440,6 +440,7 @@ write /sys/class/kgsl/kgsl-3d0/devfreq/gpufreq/mali_ondemand/no_vsync_downdiffer
 write /sys/module/adreno_idler/parameters/adreno_idler_downdifferential 50
 write /sys/module/adreno_idler/parameters/adreno_idler_idleworkload 10000
 write /sys/class/simple_gpu_algorithm/parameters/simple_ramp_threshold 5000
+write /sys/class/kgsl/kgsl-3d0/idle_timer 1000000
 write /sys/class/kgsl/kgsl-3d0/min_pwrlevel 0
 write /sys/class/kgsl/kgsl-3d0/max_pwrlevel 0
 write /sys/class/kgsl/kgsl-3d0/default_pwrlevel 0
@@ -447,6 +448,8 @@ write /sys/class/kgsl/kgsl-3d0/thermal_pwrlevel 0
 write /sys/class/kgsl/kgsl-3d0/tmu 0
 write /sys/class/kgsl/kgsl-3d0/popp 0
 write /sys/class/kgsl/kgsl-3d0/pwrnap 0
+write /sys/class/kgsl/kgsl-3d0/bus_split 0
+write /proc/mali/throttling 0
 write /sys/class/simple_gpu_algorithm/parameters/simple_laziness 0
 write /sys/module/adreno_idler/parameters/adreno_idler_active N
 write /sys/devices/platform/13040000.mali/power_policy always_on
