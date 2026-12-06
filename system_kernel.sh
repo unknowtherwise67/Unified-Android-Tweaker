@@ -1,4 +1,4 @@
-# Write to OS System/Device and Hardware Files
+# Write to OS System/Device and Hardware Files.
 write() {
 	[ -n "$1" ] && [ -e "$1" ] && [ ! -d "$1" ] || return 1
 	chmod +w "$1" 2>/dev/null
@@ -7,10 +7,10 @@ write() {
 	fi
 }
 
-# Sync Data
+# Sync Data.
 sync
 
-# Device/Hardware/Kernel/Other Specific
+# Device/Hardware/Kernel/Other Specific.
 write /sys/kernel/rcu_normal 0
 write /sys/kernel/rcu_expedited 1
 write /proc/sys/fs/leases-enable 1
@@ -118,7 +118,7 @@ cat /proc/ppm/policy_status | while read -r line; do
     fi
 done
 
-# Schedulers
+# Schedulers.
 KVER=$(uname -r)
 K_MAJ=$(echo "$KVER" | cut -d. -f1)
 K_MIN=$(echo "$KVER" | cut -d. -f2)
@@ -275,7 +275,7 @@ do
 	fi
 done
 
-# Memory
+# Memory.
 MEM_KB=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
 [ -z "$MEM_KB" ] && MEM_KB=4194304
 RAM_GB=$(( (MEM_KB + 524288) / 1048576 ))
@@ -350,7 +350,7 @@ write /sys/module/lowmemorykiller/parameters/lmk_fast_run 0
 write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 0
 write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
 
-# CPU/GPU/IO
+# CPU/GPU/IO.
 for dev_dir in /sys/block/*; do
     dev=$(basename "$dev_dir")
     case "$dev" in
@@ -449,6 +449,7 @@ write /sys/class/kgsl/kgsl-3d0/tmu 0
 write /sys/class/kgsl/kgsl-3d0/popp 0
 write /sys/class/kgsl/kgsl-3d0/pwrnap 0
 write /sys/class/kgsl/kgsl-3d0/bus_split 0
+write /sys/class/kgsl/kgsl-3d0/throttling 0
 write /proc/mali/throttling 0
 write /sys/class/simple_gpu_algorithm/parameters/simple_laziness 0
 write /sys/module/adreno_idler/parameters/adreno_idler_active N

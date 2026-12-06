@@ -1,4 +1,4 @@
-# Write to OS System/Device and Hardware Files
+# Write to OS System/Device and Hardware Files.
 write() {
 	[ -n "$1" ] && [ -e "$1" ] && [ ! -d "$1" ] || return 1
 	chmod +w "$1" 2>/dev/null
@@ -7,25 +7,25 @@ write() {
 	fi
 }
 
-# Sync Data
+# Sync Data.
 sync
 
-# System Blurs Effects
+# System Blurs Effects.
 wm disable-blur 0
 settings put global disable_window_blurs 0
 
-# System Screen Refresh Rate
+# System Screen Refresh Rate.
 settings put system peak_refresh_rate 0
 settings put system min_refresh_rate 0
 settings put system user_refresh_rate 0
 settings put system low_power_refresh_rate 0
 
-# System Animation Scales
+# System Animation Scales.
 settings put global window_animation_scale 1.0
 settings put global transition_animation_scale 1.0
 settings put global animator_duration_scale 1.0
 
-# System/Other Settings
+# System/Other Settings.
 settings put global wifi_scan_always_enabled 1
 settings put global bluetooth_scan_always_enabled 1
 settings put global settings_enable_monitor_phantom_procs 0
@@ -96,7 +96,7 @@ for pkg in $PKGS; do
     COUNT=$((COUNT + 1))
 done
 
-# Manufacturer/Brand Device Specific/Other Settings
+# Manufacturer/Brand Device Specific/Other Settings.
 settings put global adaptive_fast_charging 1
 settings put global super_fast_charging 1
 settings put global sem_low_power_mode 0

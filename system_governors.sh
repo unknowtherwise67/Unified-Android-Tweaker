@@ -1,4 +1,4 @@
-# USER CONFIGURATION (SPACE-SEPARATED BY ORDER / PRIORITY)
+# USER CONFIGURATION (SPACE-SEPARATED BY ORDER / PRIORITY).
 # Leave empty ("") to skip or leave the configurations, system parts untouched.
 CPU_GOVERNORS=""
 GPU_GOVERNORS=""
@@ -8,7 +8,7 @@ UFS_GOVERNORS="performance"
 NAND_GOVERNORS="performance"
 STORAGE_GOVERNORS="performance"
 
-# Write to OS System/Device and Hardware Files
+# Write to OS System/Device and Hardware Files.
 write_node() {
     node="$1"
     val="$2"
@@ -40,10 +40,10 @@ get_available() {
     return 1
 }
 
-# Sync Data
+# Sync Data.
 sync
 
-# Executions
+# Executions.
 if [ -n "$CPU_GOVERNORS" ]; then
     for cpu_dir in /sys/devices/system/cpu/cpu*/cpufreq; do
         [ -d "$cpu_dir" ] || continue

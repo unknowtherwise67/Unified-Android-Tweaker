@@ -5,7 +5,7 @@ until [ "$(getprop sys.boot_completed)" = "1" ] && [ -d "/sdcard/Android" ]; do
     sleep 1
 done
 
-# Android Device/Kernel ZRAM Swap Virtual Memory Modifications
+# Android Device/Kernel ZRAM Swap Virtual Memory Modifications.
 sleep 1
 ZRAM_PERCENT=100
 ZRAM_ALGO=""
@@ -93,7 +93,7 @@ if [ "$CUR_SIZE" -gt 0 ]; then
     swapon "$ZRAM_DEV" >/dev/null 2>&1 || exit 1
 fi
 
-# OS System ResetProps
+# OS System ResetProps.
 sleep 1
 if [ -x "$(command -v resetprop)" ]; then
     change_prop() {
@@ -148,8 +148,14 @@ if [ -n "$adbroot" ]; then
     resetprop -n -p service.adb.root ""
 fi
 
-# Android Device/Kernel Settings/Parameters Modifications
-sleep 1
+# Android Device/Kernel Settings/Parameters Modifications.
+sleep 60
+[ -f "$MODPATH/system_settings.sh" ] && sh "$MODPATH/system_settings.sh"
+[ -f "$MODPATH/system_governors.sh" ] && sh "$MODPATH/system_governors.sh"
+[ -f "$MODPATH/system_kernel.sh" ] && sh "$MODPATH/system_kernel.sh"
+[ -f "$MODPATH/system_cpu_gpu_power.sh" ] && sh "$MODPATH/system_cpu_gpu_power.sh"
+
+sleep 5
 [ -f "$MODPATH/system_settings.sh" ] && sh "$MODPATH/system_settings.sh"
 [ -f "$MODPATH/system_governors.sh" ] && sh "$MODPATH/system_governors.sh"
 [ -f "$MODPATH/system_kernel.sh" ] && sh "$MODPATH/system_kernel.sh"

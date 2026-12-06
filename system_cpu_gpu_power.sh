@@ -1,4 +1,4 @@
-# Write to OS System/Device and Hardware Files
+# Write to OS System/Device and Hardware Files.
 write() {
 	[ -n "$1" ] && [ -e "$1" ] && [ ! -d "$1" ] || return 1
 	chmod +w "$1" 2>/dev/null
@@ -7,10 +7,10 @@ write() {
 	fi
 }
 
-# Sync Data
+# Sync Data.
 sync
 
-# CPU Cores Online/Offline, CPU/GPU Clocks/Frequencies Speed and Device Charging Power Modification
+# CPU Cores Online/Offline, CPU/GPU Clocks/Frequencies Speed and Device Charging Power Modification.
 # NOTE:
 # THIS PARAMETERS IS OPTIONAL.
 # DON'T TOUCH/MODIFY THE PARAMETERS IF YOU DON'T KNOW ABOUT IT.
