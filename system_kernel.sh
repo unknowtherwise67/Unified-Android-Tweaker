@@ -56,6 +56,7 @@ write /sys/class/sec/switch/afc_disable 1
 write /sys/module/fast_charge/force_fast_charge 1
 write /sys/kernel/fast_charge/force_fast_charge 1
 write /sys/class/power_supply/battery/charging_enabled 1
+write /sys/kernel/debug/fpsgo/common/force_onnoff force off
 write /sys/kernel/gbe/gbe_enable1 1
 write /sys/kernel/gbe/gbe_enable2 1
 write /sys/kernel/ged/hal/dcs_mode 1
@@ -109,14 +110,35 @@ write /sys/module/ged/parameters/cpu_boost_policy 50
 write /sys/module/ged/parameters/ged_smart_boost 50
 write /sys/module/ged/parameters/gx_fb_dvfs_margin 50
 
-write /proc/ppm/enabled 1
-
-cat /proc/ppm/policy_status | while read -r line; do
-    idx=$(echo "$line" | sed -n 's/^\[\([0-9][0-9]*\)\].*/\1/p')
-    if [ -n "$idx" ]; then
-        echo "$idx 0" > /proc/ppm/policy_status
-    fi
-done
+PPM_DIR="/proc/ppm"
+POLICY_STATUS="$PPM_DIR/policy_status"
+PPM_ENABLED="$PPM_DIR/enabled"
+policy_indices=""
+if [ -r "$POLICY_STATUS" ]; then
+    while IFS= read -r line; do
+        case "$line" in
+            *"["*"]"*"PPM_POLICY_"*)
+                idx="${line#*\[}"
+                idx="${idx%%\]*}"
+                case "$idx" in
+                    ''|*[!0-9]*)
+                        ;;
+                    *)
+                        policy_indices="$policy_indices $idx"
+                        ;;
+                esac
+                ;;
+        esac
+    done < "$POLICY_STATUS"
+fi
+if [ -w "$POLICY_STATUS" ] && [ -n "$policy_indices" ]; then
+    for idx in $policy_indices; do
+        echo "$idx 0" > "$POLICY_STATUS" 2>/dev/null || true
+    done
+fi
+if [ -e "$PPM_ENABLED" ] && [ -w "$PPM_ENABLED" ]; then
+    echo "0" > "$PPM_ENABLED" 2>/dev/null || echo "disable" > "$PPM_ENABLED" 2>/dev/null || true
+fi
 
 # Schedulers.
 KVER=$(uname -r)
