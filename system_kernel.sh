@@ -20,21 +20,11 @@ write /proc/sys/dev/tty/ldisc_autoload 0
 write /proc/sys/kernel/random/read_wakeup_threshold 256
 write /proc/sys/kernel/random/write_wakeup_threshold 256
 write /proc/sys/kernel/printk_devkmsg off
-write /sys/module/workqueue/parameters/power_efficient 0
 write /sys/module/sync/parameters/fsync_enabled 1
 write /sys/kernel/dyn_fsync/Dyn_fsync_active 1
 write /sys/kernel/tracing/events/sched/sched_boost_cpu/enable 1
 write /sys/kernel/tracing/events/sched/sched_boost_cpu 1
 write /sys/devices/system/cpu/sched/hint_enable 1
-write /sys/module/system/cpu/sched_mc_power_savings 0
-write /proc/cpufreq/cpufreq_power_mode 3
-write /sys/module/battery_saver/parameters/enabled N
-write /sys/module/pm2/parameters/idle_sleep_mode N
-write /sys/module/lpm_levels/parameters/bias_hyst 0
-write /sys/module/lpm_levels/parameters/lpm_prediction N
-write /sys/module/lpm_levels/parameters/lpm_ipi_prediction N
-write /sys/module/lpm_levels/parameters/sleep_disabled Y
-write /sys/module/exynos_acme/parameters/enable_suspend_freqs N
 write /sys/class/mmc_host/mmc0/clk_scaling/enable 0
 write /sys/class/mmc_host/mmc1/clk_scaling/enable 0
 write /sys/module/mmc_core/parameters/use_spi_crc 0
@@ -105,6 +95,7 @@ write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_max 1024
 
+write /proc/cpufreq/cpufreq_power_mode 0
 write /sys/module/ged/loading_base_dvfs_step 50
 write /sys/module/ged/parameters/cpu_boost_policy 50
 write /sys/module/ged/parameters/ged_smart_boost 50
@@ -139,6 +130,57 @@ fi
 if [ -e "$PPM_ENABLED" ] && [ -w "$PPM_ENABLED" ]; then
     echo "0" > "$PPM_ENABLED" 2>/dev/null || echo "disable" > "$PPM_ENABLED" 2>/dev/null || true
 fi
+
+# Powersavings and Sleeps.
+write /sys/module/workqueue/parameters/power_efficient 1
+write /sys/module/system/cpu/sched_mc_power_savings 1
+write /sys/module/battery_saver/parameters/enabled Y
+write /sys/module/pm2/parameters/idle_sleep_mode Y
+write /sys/module/lpm_levels/parameters/bias_hyst 1
+write /sys/module/lpm_levels/parameters/lpm_prediction Y
+write /sys/module/lpm_levels/parameters/lpm_ipi_prediction Y
+write /sys/module/lpm_levels/parameters/sleep_disabled N
+write /sys/module/exynos_acme/parameters/enable_suspend_freqs Y
+write /sys/devices/system/cpu/cpuidle/use_deepest_state 1
+write /sys/power/pm_async 1
+write /sys/module/printk/parameters/console_suspend Y
+write /sys/module/exynos_acme/parameters/enable_suspend_freqs N
+write /sys/module/exynos_cpufreq/parameters/enable_suspend_freqs N
+write /sys/module/sicd/parameters/sicd_enable 1
+
+for system_hw_sleep in /sys/module/lpm_levels/parameters/*sleep_disabled
+do
+    write "$system_hw_sleep" "N"
+done
+
+for mode in wfi retention standalone_pc power_collapse
+do
+    for system_hw_sleep in /sys/module/msm_pm/modes/cpu*/"$mode"
+    do
+        write "$system_hw_sleep/idle_enabled" "1"
+        write "$system_hw_sleep/suspend_enabled" "1"
+    done
+done
+
+for system_hw_sleep in /sys/module/sicd/parameters/*disable* /sys/module/exynos_cpuidle/parameters/*disable*
+do
+    write "$system_hw_sleep" "N"
+done
+
+for system_hw_sleep in /sys/module/mtk_cpuidle/parameters/*disable* /sys/module/mcdi/parameters/*disable*
+do
+    write "$system_hw_sleep" "N"
+done
+
+for system_hw_sleep in /sys/module/mtk_cpuidle/parameters/*enable* /sys/module/mcdi/parameters/*enable*
+do
+    write "$system_hw_sleep" "1"
+done
+
+for system_hw_sleep in /sys/devices/system/cpu/cpu*/cpuidle/state*/disable
+do
+    write "$system_hw_sleep" "0"
+done
 
 # Schedulers.
 KVER=$(uname -r)
