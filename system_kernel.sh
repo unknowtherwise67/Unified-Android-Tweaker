@@ -11,20 +11,25 @@ write() {
 sync
 
 # Device/Hardware/Kernel/Other Specific.
-write /sys/kernel/rcu_normal 0
 write /sys/kernel/rcu_expedited 1
+write /sys/kernel/rcu_normal 0
+write /sys/kernel/printk_devkmsg off
+write /sys/kernel/random/read_wakeup_threshold 256
+write /sys/kernel/random/write_wakeup_threshold 256
 write /proc/sys/fs/leases-enable 1
 write /proc/sys/fs/lease-break-time 2
 write /proc/sys/fs/dir-notify-enable 1
 write /proc/sys/dev/tty/ldisc_autoload 0
-write /proc/sys/kernel/random/read_wakeup_threshold 256
-write /proc/sys/kernel/random/write_wakeup_threshold 256
-write /proc/sys/kernel/printk_devkmsg off
-write /sys/module/sync/parameters/fsync_enabled 1
-write /sys/kernel/dyn_fsync/Dyn_fsync_active 1
 write /sys/kernel/tracing/events/sched/sched_boost_cpu/enable 1
 write /sys/kernel/tracing/events/sched/sched_boost_cpu 1
+write /sys/module/lpm_levels/parameters/secapp_sleep_disabled Y
+write /sys/module/lpm_levels/parameters/system_sleep_disabled Y
+write /sys/module/lpm_levels/parameters/cpu_sleep_disabled Y
+write /proc/cpufreq/cpufreq_power_mode 0
 write /sys/devices/system/cpu/sched/hint_enable 1
+write /proc/sys/kernel/slide_boost_enabled 1
+write /proc/sys/kernel/launcher_boost_enabled 1
+write /sys/kernel/fp_boost/enabled 1
 write /sys/class/mmc_host/mmc0/clk_scaling/enable 0
 write /sys/class/mmc_host/mmc1/clk_scaling/enable 0
 write /sys/module/mmc_core/parameters/use_spi_crc 0
@@ -33,23 +38,36 @@ write /sys/module/mmc_core/parameters/crc 0
 write /sys/devices/platform/soc/1d84000.ufshc/clkscale_enable 0
 write /sys/devices/platform/soc/1d84000.ufshc/hibern8_on_idle_enable 0
 write /sys/devices/platform/soc/1d84000.ufshc/clkgate_enable 0
-write /sys/kernel/oppo_display/LCM_CABC 0
-write /proc/touchpanel/oplus_tp_direction 1
-write /proc/touchpanel/game_switch_enable 1
-write /proc/touchpanel/oplus_tp_limit_enable 0
-write /proc/sys/kernel/slide_boost_enabled 1
-write /proc/sys/kernel/launcher_boost_enabled 1
-write /sys/kernel/fp_boost/enabled 1
-write /sys/kernel/debug/msm_vidc/fw_low_power_mode 0
+write /sys/module/sync/parameters/fsync_enabled 1
+write /sys/kernel/dyn_fsync/Dyn_fsync_active 1
 write /sys/kernel/mi_reclaim/enable 0
+write /sys/kernel/debug/msm_vidc/fw_low_power_mode 0
+write /sys/kernel/oppo_display/LCM_CABC 0
+write /sys/kernel/oppo_display/hbm 0
+write /proc/touchpanel/game_switch_enable 1
+write /proc/touchpanel/oplus_tp_direction 1
+write /proc/touchpanel/oplus_tp_limit_enable 0
+write /proc/touchpanel/oplus_tp_direction_limit 0
 write /sys/class/sec/switch/afc_disable 1
 write /sys/module/fast_charge/force_fast_charge 1
 write /sys/kernel/fast_charge/force_fast_charge 1
-write /sys/class/power_supply/battery/charging_enabled 1
-write /sys/kernel/debug/fpsgo/common/force_onnoff force off
 write /sys/kernel/gbe/gbe_enable1 1
 write /sys/kernel/gbe/gbe_enable2 1
 write /sys/kernel/ged/hal/dcs_mode 1
+write /sys/module/ged/loading_base_dvfs_step 50
+write /sys/module/ged/parameters/cpu_boost_policy 50
+write /sys/module/ged/parameters/ged_smart_boost 50
+write /sys/module/ged/parameters/gx_fb_dvfs_margin 50
+write /sys/module/ged/parameters/gx_tb_dvfs_margin 0
+write /sys/module/ged/parameters/target_t_cpu_remained 0
+write /sys/module/ged/parameters/is_GED_KPI_enabled 0
+write /sys/module/ged/parameters/gpu_debug_enable 0
+write /sys/module/ged/parameters/ged_force_mdp_enable 0
+write /sys/module/ged/parameters/ged_log_perf_trace_enable 0
+write /sys/module/ged/parameters/ged_log_trace_enable 0
+write /sys/module/ged/parameters/ged_monitor_3D_fence_debug 0
+write /sys/module/ged/parameters/ged_monitor_3D_fence_disable 1
+write /sys/module/ged/parameters/ged_monitor_3D_fence_systrace 0
 write /sys/module/ged/parameters/gx_game_mode 1
 write /sys/module/ged/parameters/boost_amp 1
 write /sys/module/ged/parameters/boost_extra 1
@@ -59,47 +77,38 @@ write /sys/module/ged/parameters/enable_gpu_boost 1
 write /sys/module/ged/parameters/gx_frc_mode 1
 write /sys/module/ged/parameters/gx_boost_on 1
 write /sys/module/ged/parameters/gx_force_cpu_boost 1
-write /sys/module/ged/parameters/is_GED_KPI_enabled 1
 write /sys/module/ged/parameters/enable_game_self_frc_detect 1
 write /sys/module/ged/parameters/ged_boost_enable 1
 write /sys/module/ged/parameters/gx_3D_benchmark_on 1
-write /sys/module/ged/parameters/gx_tb_dvfs_margin 0
-write /sys/module/ged/parameters/target_t_cpu_remained 0
-write /sys/module/ged/parameters/gpu_debug_enable 0
-write /sys/module/ged/parameters/ged_force_mdp_enable 0
-write /sys/module/ged/parameters/ged_log_perf_trace_enable 0
-write /sys/module/ged/parameters/ged_log_trace_enable 0
-write /sys/module/ged/parameters/ged_monitor_3D_fence_debug 0
-write /sys/module/ged/parameters/ged_monitor_3D_fence_disable 0
-write /sys/module/ged/parameters/ged_monitor_3D_fence_systrace 0
 write /proc/perfmgr/tchbst/user/usrtch/enable 1
 write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_enable 1
+write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_up_loading 30
+write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_down_loading 10
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_prefer_idle 1
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_boost 1
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_boost 1
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_bg_boost 1
-write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_up_loading 30
-write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_down_loading 10
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_uclamp_min 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_min 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_min 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_bg_uclamp_min 1024
-write /sys/module/lpm_levels/parameters/secapp_sleep_disabled Y
-write /sys/module/lpm_levels/parameters/system_sleep_disabled Y
-write /sys/module/lpm_levels/parameters/cpu_sleep_disabled Y
-write /sys/devices/system/cpu/cpufreq/schedutil/up_rate_limit_us 500
-write /sys/devices/system/cpu/cpufreq/schedutil/down_rate_limit_us 500
-write /sys/kernel/oppo_display/hbm 0
-write /proc/touchpanel/oplus_tp_direction_limit 0
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_max 1024
 
-write /proc/cpufreq/cpufreq_power_mode 0
-write /sys/module/ged/loading_base_dvfs_step 50
-write /sys/module/ged/parameters/cpu_boost_policy 50
-write /sys/module/ged/parameters/ged_smart_boost 50
-write /sys/module/ged/parameters/gx_fb_dvfs_margin 50
+NODES="
+/sys/kernel/debug/fpsgo/common/force_onoff
+/sys/kernel/debug/fpsgo/common/fpsgo_enable
+/sys/kernel/debug/fpsgo/common/fpsgo_status
+/sys/kernel/debug/fpsgo/fbt/fbt_enable
+/sys/kernel/debug/fpsgo/fst/fst_enable
+/sys/kernel/debug/fpsgo/xgf/xgf_enable
+/sys/module/mtk_fpsgo/parameters/fpsgo_enable
+"
+for node in $NODES; do
+    [ -w "$node" ] || continue
+    printf "0\n" > "$node" 2>/dev/null
+done
 
 PPM_DIR="/proc/ppm"
 POLICY_STATUS="$PPM_DIR/policy_status"
@@ -131,57 +140,6 @@ if [ -e "$PPM_ENABLED" ] && [ -w "$PPM_ENABLED" ]; then
     echo "0" > "$PPM_ENABLED" 2>/dev/null || echo "disable" > "$PPM_ENABLED" 2>/dev/null || true
 fi
 
-# Powersavings and Sleeps.
-write /sys/module/workqueue/parameters/power_efficient 1
-write /sys/module/system/cpu/sched_mc_power_savings 1
-write /sys/module/battery_saver/parameters/enabled Y
-write /sys/module/pm2/parameters/idle_sleep_mode Y
-write /sys/module/lpm_levels/parameters/bias_hyst 1
-write /sys/module/lpm_levels/parameters/lpm_prediction Y
-write /sys/module/lpm_levels/parameters/lpm_ipi_prediction Y
-write /sys/module/lpm_levels/parameters/sleep_disabled N
-write /sys/module/exynos_acme/parameters/enable_suspend_freqs Y
-write /sys/devices/system/cpu/cpuidle/use_deepest_state 1
-write /sys/power/pm_async 1
-write /sys/module/printk/parameters/console_suspend Y
-write /sys/module/exynos_acme/parameters/enable_suspend_freqs N
-write /sys/module/exynos_cpufreq/parameters/enable_suspend_freqs N
-write /sys/module/sicd/parameters/sicd_enable 1
-
-for system_hw_sleep in /sys/module/lpm_levels/parameters/*sleep_disabled
-do
-    write "$system_hw_sleep" "N"
-done
-
-for mode in wfi retention standalone_pc power_collapse
-do
-    for system_hw_sleep in /sys/module/msm_pm/modes/cpu*/"$mode"
-    do
-        write "$system_hw_sleep/idle_enabled" "1"
-        write "$system_hw_sleep/suspend_enabled" "1"
-    done
-done
-
-for system_hw_sleep in /sys/module/sicd/parameters/*disable* /sys/module/exynos_cpuidle/parameters/*disable*
-do
-    write "$system_hw_sleep" "N"
-done
-
-for system_hw_sleep in /sys/module/mtk_cpuidle/parameters/*disable* /sys/module/mcdi/parameters/*disable*
-do
-    write "$system_hw_sleep" "N"
-done
-
-for system_hw_sleep in /sys/module/mtk_cpuidle/parameters/*enable* /sys/module/mcdi/parameters/*enable*
-do
-    write "$system_hw_sleep" "1"
-done
-
-for system_hw_sleep in /sys/devices/system/cpu/cpu*/cpuidle/state*/disable
-do
-    write "$system_hw_sleep" "0"
-done
-
 # Schedulers.
 KVER=$(uname -r)
 K_MAJ=$(echo "$KVER" | cut -d. -f1)
@@ -199,30 +157,14 @@ while [ "$i" -lt "$NCPU" ]; do
 done
 ALL_CPU_MASK=$((ALL_CPU_MASK - 1))
 [ "$ALL_CPU_MASK" -le 0 ] && ALL_CPU_MASK="255"
+
 for sched in /proc/sys/kernel /sys/kernel/debug /sys/kernel/debug/sched
 do
-	write "$sched/sched_task_unfilter_period" 200000000
-	write "$sched/sched_latency_ns" 6000000
-	write "$sched/sched_min_granularity_ns" 1500000
-	write "$sched/sched_wakeup_granularity_ns" 1000000
-	write "$sched/sched_short_burst_ns" 4000000
-	write "$sched/sched_short_sleep_ns" 1500000
-	write "$sched/sched_migration_cost_ns" 500000
-	write "$sched/sched_select_prev_cpu_us" 1000
-	write "$sched/sched_shares_window_ns" 10000000
-	write "$sched/sched_shares_window" 10000000
-	write "$sched/sched_time_avg" 1000
-	write "$sched/sched_time_avg_ms" 100
-	write "$sched/sched_ravg_hist_size" 3
-	write "$sched/sched_pelt_multiplier" 4
-	write "$sched/sched_window_stats_policy" 2
-	write "$sched/sched_ravg_window_nr_ticks" 1
-	write "$sched/sched_deadline_period_max_us" 4194304
-	write "$sched/sched_deadline_period_min_us" 100
-	write "$sched/sched_rt_period_us" 1000000
-	write "$sched/sched_rt_runtime_us" 950000
-	write "$sched/sched_rr_timeslice_us" 50000
-	write "$sched/sched_rr_timeslice_ms" 50
+	write "$sched/sched_energy_aware" 0
+	write "$sched/sched_tunable_scaling" 0
+	write "$sched/sched_conservative_pl" 0
+	write "$sched/sched_schedstats" 0
+	write "$sched/perf_cpu_time_max_percent" 1
 	write "$sched/sched_util_clamp_max" 1024
 	write "$sched/sched_util_clamp_min" 1024
 	write "$sched/sched_util_clamp_min_rt_default" 1024
@@ -231,6 +173,39 @@ do
 	write "$sched/sched_stune_task_threshold" 5
 	write "$sched/sched_min_task_util_for_boost" 0
 	write "$sched/sched_min_task_util_for_boost_colocation" 50
+	write "$sched/sched_is_big_little" 1
+	write "$sched/sched_use_walt_task_util" 2
+	write "$sched/sched_use_walt_cpu_util" 1
+	write "$sched/sched_dynamic_ravg_window_enable" 0
+	write "$sched/sched_ravg_hist_size" 3
+	write "$sched/sched_pelt_multiplier" 4
+	write "$sched/sched_window_stats_policy" 2
+	write "$sched/sched_ravg_window_nr_ticks" 1
+	write "$sched/sched_time_avg" 1000
+	write "$sched/sched_time_avg_ms" 100
+	write "$sched/sched_shares_window_ns" 10000000
+	write "$sched/sched_shares_window" 10000000
+	write "$sched/sched_task_unfilter_period" 200000000
+	write "$sched/sched_latency_ns" 6000000
+	write "$sched/sched_min_granularity_ns" 1500000
+	write "$sched/sched_wakeup_granularity_ns" 1000000
+	write "$sched/sched_short_burst_ns" 4000000
+	write "$sched/sched_short_sleep_ns" 1500000
+	write "$sched/sched_select_prev_cpu_us" 1000
+	write "$sched/sched_wake_to_idle" 1
+	write "$sched/sched_child_runs_first" 1
+	write "$sched/sched_autogroup_enabled" 1
+	write "$sched/sched_prefer_sync_wakee_to_waker" 1
+	write "$sched/sched_sync_hint_enable" 1
+	write "$sched/sched_user_hint" 1
+	write "$sched/sched_isolation_hint" 1
+	write "$sched/sched_deadline_period_max_us" 4194304
+	write "$sched/sched_deadline_period_min_us" 100
+	write "$sched/sched_rt_period_us" 1000000
+	write "$sched/sched_rt_runtime_us" 950000
+	write "$sched/sched_rr_timeslice_us" 50000
+	write "$sched/sched_rr_timeslice_ms" 50
+	write "$sched/sched_migration_cost_ns" 500000
 	write "$sched/sched_nr_migrate" 32
 	write "$sched/sched_spill_load" 100
 	write "$sched/sched_spill_nr_run" 3
@@ -245,43 +220,27 @@ do
 	write "$sched/sched_many_wakeup_threshold" 10
 	write "$sched/sched_walt_cpu_high_irqload" 10
 	write "$sched/sched_big_waker_task_load" 10
+	write "$sched/sched_small_wakee_task_load" 0
 	write "$sched/sched_restrict_cluster_spill" 0
 	write "$sched/sched_force_lb_enable" 1
 	write "$sched/sched_prefer_spread" 1
 	write "$sched/sched_coloc_busy_hyst_ns" 50000000
 	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "$ALL_CPU_MASK"
 	write "$sched/sched_coloc_busy_hyst_max_ms" 30
-	write "$sched/sched_assist_scenes" 255
-	write "$sched/sched_assist_enabled" 1
-	write "$sched/sched_assist_ux_uclamp_max_enable" 1
 	write "$sched/sched_enable_thread_grouping" 1
 	write "$sched/sched_min_task_util_for_colocation" 0
 	write "$sched/sched_little_cluster_coloc_fmin_khz" 0
 	write "$sched/sched_walt_rotate_big_tasks" 1
 	write "$sched/sched_big_task_rotation" 1
-	write "$sched/sched_isolation_hint" 1
-	write "$sched/sched_user_hint" 1
-	write "$sched/sched_sync_hint_enable" 1
-	write "$sched/sched_prefer_sync_wakee_to_waker" 1
 	write "$sched/sched_freq_aggregate" 1
 	write "$sched/sched_freq_aggregate_threshold" 1
 	write "$sched/sched_freq_dec_notify" 1
 	write "$sched/sched_freq_inc_notify" 1
 	write "$sched/sched_pred_alert_freq" 0
-	write "$sched/sched_energy_aware" 0
 	write "$sched/sched_cstate_aware" 1
-	write "$sched/sched_tunable_scaling" 0
-	write "$sched/sched_conservative_pl" 0
-	write "$sched/perf_cpu_time_max_percent" 1
-	write "$sched/sched_schedstats" 0
-	write "$sched/sched_autogroup_enabled" 1
-	write "$sched/sched_is_big_little" 1
-	write "$sched/sched_use_walt_task_util" 2
-	write "$sched/sched_use_walt_cpu_util" 1
-	write "$sched/sched_wake_to_idle" 1
-	write "$sched/sched_small_wakee_task_load" 0
-	write "$sched/sched_child_runs_first" 1
-	write "$sched/sched_dynamic_ravg_window_enable" 0
+	write "$sched/sched_assist_scenes" 255
+	write "$sched/sched_assist_enabled" 1
+	write "$sched/sched_assist_ux_uclamp_max_enable" 1
 	if [ "$K_NUM" -ge 606 ]; then
 		write "$sched/base_slice_ns" 3000000
 	fi
@@ -319,7 +278,6 @@ do
 	write "$sf" NO_ARCH_POWER
 	write "$sf" NO_START_DEBIT
 	write "$sf" NO_CACHE_HOT_BUDDY
-	write "$sf" NO_WAKEUP_PREEMPTION
 	write "$sf" NO_LB_BIAS
 	write "$sf" NO_NONTASK_CAPACITY
 	write "$sf" NO_RT_PUSH_IPI
@@ -335,6 +293,8 @@ do
 	write "$sf" NO_SCHED_MTK_EAS
 	if [ "$K_NUM" -ge 606 ]; then
 		write "$sf" EEVDF
+		write "$sf" WAKEUP_PREEMPTION
+	else
 		write "$sf" WAKEUP_PREEMPTION
 	fi
 done
@@ -444,40 +404,40 @@ for dev_dir in /sys/block/*; do
     fi
     iosched="$queue/iosched"
     [ -d "$iosched" ] || continue
-    [ -f "$iosched/front_merges" ] && write "$iosched/front_merges" 1
-    [ -f "$iosched/back_seek_penalty" ] && write "$iosched/back_seek_penalty" 1
-    [ -f "$iosched/back_seek_max" ] && write "$iosched/back_seek_max" 1048576
-    [ -f "$iosched/fore_timeout" ] && write "$iosched/fore_timeout" 5
-    [ -f "$iosched/back_timeout" ] && write "$iosched/back_timeout" 10
-    [ -f "$iosched/timeout_sync" ] && write "$iosched/timeout_sync" 10
-    [ -f "$iosched/slice_async_rq" ] && write "$iosched/slice_async_rq" 2
-    [ -f "$iosched/writes_starved" ] && write "$iosched/writes_starved" 2
-    [ -f "$iosched/async_depth" ] && write "$iosched/async_depth" 16
-    [ -f "$iosched/io_threshold" ] && write "$iosched/io_threshold" 16
-    [ -f "$iosched/quantum" ] && write "$iosched/quantum" 16
-    [ -f "$iosched/fifo_batch" ] && write "$iosched/fifo_batch" 16
-    [ -f "$iosched/slice_async" ] && write "$iosched/slice_async" 10
-    [ -f "$iosched/slice_sync" ] && write "$iosched/slice_sync" 10
-    [ -f "$iosched/max_budget" ] && write "$iosched/max_budget" 32
-    [ -f "$iosched/fifo_expire_async" ] && write "$iosched/fifo_expire_async" 25
-    [ -f "$iosched/read_expire" ] && write "$iosched/read_expire" 30
-    [ -f "$iosched/fifo_expire_sync" ] && write "$iosched/fifo_expire_sync" 40
-    [ -f "$iosched/target_latency" ] && write "$iosched/target_latency" 60
-    [ -f "$iosched/write_expire" ] && write "$iosched/write_expire" 80
-    [ -f "$iosched/aging_expire" ] && write "$iosched/aging_expire" 3000
-    [ -f "$iosched/prio_aging_expire" ] && write "$iosched/prio_aging_expire" 5000
-    [ -f "$iosched/slice_sync_us" ] && write "$iosched/slice_sync_us" 8000
-    [ -f "$iosched/slice_async_us" ] && write "$iosched/slice_async_us" 4000
-    [ -f "$iosched/target_latency_us" ] && write "$iosched/target_latency_us" 60000
-    [ -f "$iosched/read_lat_nsec" ] && write "$iosched/read_lat_nsec" 500000
-    [ -f "$iosched/write_lat_nsec" ] && write "$iosched/write_lat_nsec" 1000000
     [ -f "$iosched/strict_guarantees" ] && write "$iosched/strict_guarantees" 0
     [ -f "$iosched/cpq_log" ] && write "$iosched/cpq_log" 0
     [ -f "$iosched/slice_idle" ] && write "$iosched/slice_idle" 0
     [ -f "$iosched/group_idle" ] && write "$iosched/group_idle" 0
-    [ -f "$iosched/low_latency" ] && write "$iosched/low_latency" 1
     [ -f "$iosched/slice_idle_us" ] && write "$iosched/slice_idle_us" 0
     [ -f "$iosched/group_idle_us" ] && write "$iosched/group_idle_us" 0
+    [ -f "$iosched/front_merges" ] && write "$iosched/front_merges" 1
+    [ -f "$iosched/back_seek_penalty" ] && write "$iosched/back_seek_penalty" 1
+    [ -f "$iosched/low_latency" ] && write "$iosched/low_latency" 1
+    [ -f "$iosched/slice_async_rq" ] && write "$iosched/slice_async_rq" 2
+    [ -f "$iosched/writes_starved" ] && write "$iosched/writes_starved" 2
+    [ -f "$iosched/fore_timeout" ] && write "$iosched/fore_timeout" 5
+    [ -f "$iosched/back_timeout" ] && write "$iosched/back_timeout" 10
+    [ -f "$iosched/timeout_sync" ] && write "$iosched/timeout_sync" 10
+    [ -f "$iosched/slice_async" ] && write "$iosched/slice_async" 10
+    [ -f "$iosched/slice_sync" ] && write "$iosched/slice_sync" 10
+    [ -f "$iosched/async_depth" ] && write "$iosched/async_depth" 16
+    [ -f "$iosched/io_threshold" ] && write "$iosched/io_threshold" 16
+    [ -f "$iosched/quantum" ] && write "$iosched/quantum" 16
+    [ -f "$iosched/fifo_batch" ] && write "$iosched/fifo_batch" 16
+    [ -f "$iosched/fifo_expire_async" ] && write "$iosched/fifo_expire_async" 25
+    [ -f "$iosched/read_expire" ] && write "$iosched/read_expire" 30
+    [ -f "$iosched/max_budget" ] && write "$iosched/max_budget" 32
+    [ -f "$iosched/fifo_expire_sync" ] && write "$iosched/fifo_expire_sync" 40
+    [ -f "$iosched/target_latency" ] && write "$iosched/target_latency" 60
+    [ -f "$iosched/write_expire" ] && write "$iosched/write_expire" 80
+    [ -f "$iosched/aging_expire" ] && write "$iosched/aging_expire" 3000
+    [ -f "$iosched/slice_async_us" ] && write "$iosched/slice_async_us" 4000
+    [ -f "$iosched/prio_aging_expire" ] && write "$iosched/prio_aging_expire" 5000
+    [ -f "$iosched/slice_sync_us" ] && write "$iosched/slice_sync_us" 8000
+    [ -f "$iosched/target_latency_us" ] && write "$iosched/target_latency_us" 60000
+    [ -f "$iosched/read_lat_nsec" ] && write "$iosched/read_lat_nsec" 500000
+    [ -f "$iosched/write_lat_nsec" ] && write "$iosched/write_lat_nsec" 1000000
+    [ -f "$iosched/back_seek_max" ] && write "$iosched/back_seek_max" 1048576
 done
 
 write /sys/module/msm_thermal/core_control/enabled 1
@@ -629,50 +589,50 @@ for governor in /sys/*/system/cpu/*/cpufreq/* /sys/*/system/cpu/cpufreq/*
 do
     write "$governor/boost" 1
     write "$governor/pl" 1
-    write "$governor/io_is_busy" 1
-    write "$governor/iowait_boost_enable" 1
+    write "$governor/hispeed_freq" 1000000000
+    write "$governor/freq_step" 15
     write "$governor/fastlane" 1
     write "$governor/fast_ramp_down" 0
+    write "$governor/enforced_mode" 1
+    write "$governor/input_boost" 1
+    write "$governor/input_boost_ms" 150
+    write "$governor/boost_ms" 250
     write "$governor/boostpulse" 1
+    write "$governor/boostpulse_duration" 250000
     write "$governor/use_sched_load" 1
     write "$governor/use_migration_notif" 1
     write "$governor/enable_prediction" 1
     write "$governor/align_windows" 1
     write "$governor/ignore_nice_load" 1
-    write "$governor/input_boost" 1
-    write "$governor/enforced_mode" 1
-    write "$governor/timer_slack" -1
-    write "$governor/freq_step" 15
-    write "$governor/target_load_shift" 5
     write "$governor/sched_upmigrate_min_nice" -5
-    write "$governor/down_differential" 45
+    write "$governor/sched_freq_inc_notify" 10000
+    write "$governor/sched_freq_dec_notify" 10000
+    write "$governor/io_is_busy" 1
+    write "$governor/iowait_boost_enable" 1
+    write "$governor/timer_slack" -1
     write "$governor/up_threshold" 45
+    write "$governor/down_differential" 45
     write "$governor/go_hispeed_load" 50
     write "$governor/hispeed_load" 50
     write "$governor/target_loads" "50 1200000:60 1600000:70 1800000:80"
+    write "$governor/target_load_shift" 5
+    write "$governor/target_load_thresh" 50
+    write "$governor/up_threshold_any_cpu_load" 50
     write "$governor/single_enter_load" 45
     write "$governor/single_exit_load" 85
-    write "$governor/up_threshold_any_cpu_load" 50
-    write "$governor/target_load_thresh" 50
     write "$governor/multi_enter_load" 75
     write "$governor/multi_exit_load" 90
-    write "$governor/input_boost_ms" 150
-    write "$governor/boost_ms" 250
-    write "$governor/single_enter_time" 1000
     write "$governor/timer_rate" 2500
     write "$governor/sampling_rate" 2500
     write "$governor/sampling_rate_min" 2500
+    write "$governor/min_sample_time" 20000
     write "$governor/up_rate_limit_us" 500
     write "$governor/down_rate_limit_us" 15000
-    write "$governor/single_exit_time" 40000
-    write "$governor/multi_enter_time" 2000
-    write "$governor/above_hispeed_delay" "0 1200000:10000 1800000:15000"
-    write "$governor/sched_freq_inc_notify" 10000
-    write "$governor/multi_exit_time" 40000
-    write "$governor/min_sample_time" 20000
-    write "$governor/boostpulse_duration" 250000
-    write "$governor/sched_freq_dec_notify" 200000
     write "$governor/up_throttle_nsec" 1000000
     write "$governor/down_throttle_nsec" 4000000
-    write "$governor/hispeed_freq" 1000000000
+    write "$governor/above_hispeed_delay" "0 1200000:10000 1800000:15000"
+    write "$governor/single_enter_time" 1000
+    write "$governor/single_exit_time" 40000
+    write "$governor/multi_enter_time" 2000
+    write "$governor/multi_exit_time" 40000
 done

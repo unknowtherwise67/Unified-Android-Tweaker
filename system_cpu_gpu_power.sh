@@ -29,6 +29,7 @@ do
 	write "$online" 1
 done
 
+# Generic CPU Clocks and Frequencies
 write /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 
 write /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq 
 write /sys/devices/system/cpu/cpufreq/policy7/scaling_max_freq 
@@ -49,4 +50,58 @@ write /sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq
 write /sys/devices/system/cpu/cpu7/cpufreq/scaling_min_freq 
 write /sys/devices/system/cpu/cpu9/cpufreq/scaling_min_freq 
 
+# ADRENO GPU Clocks and Frequencies
+write /sys/class/kgsl/kgsl-3d0/devfreq/governor 
+write /sys/class/kgsl/kgsl-3d0/devfreq/min_freq 
+write /sys/class/kgsl/kgsl-3d0/devfreq/max_freq 
+
+# Generic GPU Clocks and Frequencies
+write /sys/kernel/gpu/gpu_min_clock 
+write /sys/kernel/gpu/gpu_max_clock 
+write /sys/kernel/gpu/gpu_clock 
+
+# ARM MALI GPU Clocks and Frequencies
+write /sys/devices/platform/11800000.mali/devfreq/devfreq0/min_freq 
+write /sys/devices/platform/11800000.mali/devfreq/devfreq0/max_freq 
+write /sys/devices/platform/1c500000.mali/dvfs_min_lock 
+write /sys/devices/platform/1c500000.mali/dvfs_max_lock 
+write /sys/devices/platform/14000000.mali/dvfs_min_lock 
+write /sys/devices/platform/14000000.mali/dvfs_max_lock 
+write /sys/class/misc/mali0/device/dvfs_min_lock 
+write /sys/class/misc/mali0/device/dvfs_max_lock 
+write /sys/devices/platform/*.mali/dvfs_min_lock 
+write /sys/devices/platform/*.mali/dvfs_max_lock 
+write /sys/devices/platform/*/*.mali/dvfs_min_lock 
+write /sys/devices/platform/*/*.mali/dvfs_max_lock 
+
+# MEDIATEK GPU Clocks and Frequencies
+write /proc/gpufreq/gpufreq_opp_freq 
+
+# Other GPU / DRM / V3D / PowerVR Clocks and Frequencies
+write /sys/devices/platform/fb000000.gpu/min_freq 
+write /sys/devices/platform/fb000000.gpu/max_freq 
+write /sys/devices/platform/fb000000.gpu/scaling_min_freq 
+write /sys/devices/platform/fb000000.gpu/scaling_max_freq 
+write /sys/devices/platform/ffe40000.gpu/min_freq 
+write /sys/devices/platform/ffe40000.gpu/max_freq 
+write /sys/devices/platform/ffe40000.gpu/scaling_min_freq 
+write /sys/devices/platform/ffe40000.gpu/scaling_max_freq 
+write /sys/devices/platform/*.gpu/min_freq 
+write /sys/devices/platform/*.gpu/max_freq 
+write /sys/devices/platform/*.gpu/scaling_min_freq 
+write /sys/devices/platform/*.gpu/scaling_max_freq 
+write /sys/class/mpgpu/min_freq 
+write /sys/class/mpgpu/max_freq 
+write /sys/devices/platform/soc/*.v3d/min_freq 
+write /sys/devices/platform/soc/*.v3d/max_freq 
+write /sys/class/drm/card0/device/min_freq 
+write /sys/class/drm/card0/device/max_freq 
+write /sys/class/misc/pvrsrvkm/min_freq 
+write /sys/class/misc/pvrsrvkm/max_freq 
+write /sys/devices/platform/*.pvrsrvkm/min_freq 
+write /sys/devices/platform/*.pvrsrvkm/max_freq 
+write /sys/devices/platform/*.powervr/min_freq 
+write /sys/devices/platform/*.powervr/max_freq 
+
+# Device Charging Current (May be deprecated)
 write /sys/class/power_supply/battery/constant_charge_current_max 
