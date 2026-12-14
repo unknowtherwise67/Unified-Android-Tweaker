@@ -610,48 +610,78 @@ for governor in /sys/*/system/cpu/*/cpufreq/* /sys/*/system/cpu/cpufreq/*
 do
     write "$governor/boost" 1
     write "$governor/pl" 1
-    write "$governor/hispeed_freq" 1000000000
-    write "$governor/freq_step" 15
+    write "$governor/hispeed_freq" 0
+    write "$governor/freq_step" 20
     write "$governor/fastlane" 1
     write "$governor/fast_ramp_down" 0
     write "$governor/enforced_mode" 1
+    write "$governor/powersave_bias" 0
+    write "$governor/max_freq_hysteresis" 0
+    write "$governor/align_freq" 1
+    write "$governor/latency_weight" 2000
+    write "$governor/rtg_boost_freq" 0
+    write "$governor/silver_rtg_boost_freq" 0
+    write "$governor/gold_rtg_boost_freq" 0
+    write "$governor/prime_rtg_boost_freq" 0
+    write "$governor/exp_util" 1
+    write "$governor/use_pelt" 0
+    write "$governor/adaptive_low_freq" 0
+    write "$governor/adaptive_high_freq" 0
+    write "$governor/target_load_1" 45
+    write "$governor/target_load_2" 65
+    write "$governor/bit_shift1" 4
+    write "$governor/bit_shift1_2" 5
+    write "$governor/bit_shift2" 6
+    write "$governor/freq_limit" 0
+    write "$governor/slack_timer" 20000
+    write "$governor/predl" 1
+    write "$governor/predictive_load" 1
     write "$governor/input_boost" 1
-    write "$governor/input_boost_ms" 150
-    write "$governor/boost_ms" 250
+    write "$governor/input_boost_ms" 120
+    write "$governor/boost_ms" 200
     write "$governor/boostpulse" 1
-    write "$governor/boostpulse_duration" 250000
+    write "$governor/boostpulse_duration" 200000
     write "$governor/use_sched_load" 1
     write "$governor/use_migration_notif" 1
     write "$governor/enable_prediction" 1
     write "$governor/align_windows" 1
-    write "$governor/ignore_nice_load" 1
+    write "$governor/ignore_nice_load" 0
     write "$governor/sched_upmigrate_min_nice" -5
-    write "$governor/sched_freq_inc_notify" 10000
+    write "$governor/sched_freq_inc_notify" 5000
     write "$governor/sched_freq_dec_notify" 10000
+    write "$governor/freq_inc_notify" 5000
+    write "$governor/freq_dec_notify" 10000
+    write "$governor/two_phase_freq" 0
+    write "$governor/screen_off_maxfreq" 0
     write "$governor/io_is_busy" 1
     write "$governor/iowait_boost_enable" 1
     write "$governor/timer_slack" -1
-    write "$governor/up_threshold" 45
-    write "$governor/down_differential" 45
-    write "$governor/go_hispeed_load" 50
-    write "$governor/hispeed_load" 50
-    write "$governor/target_loads" "50 1200000:60 1600000:70 1800000:80"
+    write "$governor/up_threshold" 40
+    write "$governor/down_differential" 15
+    write "$governor/go_hispeed_load" 45
+    write "$governor/hispeed_load" 45
+    write "$governor/target_loads" "45 1200000:55 1600000:65 1800000:75"
     write "$governor/target_load_shift" 5
-    write "$governor/target_load_thresh" 50
-    write "$governor/up_threshold_any_cpu_load" 50
-    write "$governor/single_enter_load" 45
+    write "$governor/target_load_thresh" 45
+    write "$governor/up_threshold_any_cpu_load" 45
+    write "$governor/up_threshold_multi_core" 55
+    write "$governor/down_threshold_multi_core" 30
+    write "$governor/single_enter_load" 40
     write "$governor/single_exit_load" 85
-    write "$governor/multi_enter_load" 75
+    write "$governor/multi_enter_load" 70
     write "$governor/multi_exit_load" 90
-    write "$governor/timer_rate" 2500
-    write "$governor/sampling_rate" 2500
-    write "$governor/sampling_rate_min" 2500
-    write "$governor/min_sample_time" 20000
+    write "$governor/timer_rate" 2000
+    write "$governor/sampling_rate" 2000
+    write "$governor/sampling_rate_min" 2000
+    write "$governor/sampling_down_factor" 1
+    write "$governor/min_sample_time" 10000
     write "$governor/up_rate_limit_us" 500
-    write "$governor/down_rate_limit_us" 15000
-    write "$governor/up_throttle_nsec" 1000000
-    write "$governor/down_throttle_nsec" 4000000
-    write "$governor/above_hispeed_delay" "0 1200000:10000 1800000:15000"
+    write "$governor/down_rate_limit_us" 20000
+    write "$governor/downrate_limit_us" 20000
+    write "$governor/rate_limit_us" 1000
+    write "$governor/up_throttle_nsec" 500000
+    write "$governor/down_throttle_nsec" 8000000
+    write "$governor/above_hispeed_delay" "0 1200000:5000 1800000:10000"
     write "$governor/single_enter_time" 1000
     write "$governor/single_exit_time" 40000
     write "$governor/multi_enter_time" 2000
