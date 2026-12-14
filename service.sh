@@ -94,62 +94,71 @@ if [ "$CUR_SIZE" -gt 0 ]; then
     swapon "$ZRAM_DEV" >/dev/null 2>&1 || exit 1
 fi
 
-# OS System ResetProps.
-if [ -x "$(command -v resetprop)" ]; then
-    change_prop() {
-        local prop="$1"
-        local val="$2"
-        if [ "$(resetprop "$prop" 2>/dev/null)" != "$val" ]; then
-            case "$prop" in
-                ro.*|vendor.*) resetprop -n "$prop" "$val" ;;
-                *) resetprop "$prop" "$val" ;;
-            esac
-        fi
-    }
-    delete_prop() {
-        local prop="$1"
-        if [ -n "$(resetprop "$prop" 2>/dev/null)" ]; then
-            resetprop --delete "$prop"
-        fi
-    }
-    change_prop ro.boot.selinux "enforcing"
-    change_prop ro.boot.veritymode "enforcing"
-    change_prop init.svc.adb_root "stopped"
-    change_prop service.adb.root "0"
-    change_prop ro.adb.secure "1"
-    change_prop ro.build.tags "release-keys"
-    change_prop ro.build.type "user"
-    change_prop ro.debuggable "0"
-    change_prop ro.secure "1"
-    change_prop sys.oem_unlock_allowed "0"
-    change_prop ro.boot.flash.locked "1"
-    change_prop ro.secureboot.lockstate "locked"
-    change_prop ro.boot.realme.lockstate "1"
-    change_prop ro.boot.vbmeta.device_state "locked"
-    change_prop vendor.boot.vbmeta.device_state "locked"
-    change_prop ro.boot.verifiedbootstate "green"
-    change_prop vendor.boot.verifiedbootstate "green"
-    change_prop ro.boot.warranty_bit "0"
-    change_prop ro.warranty_bit "0"
-    delete_prop ro.build.selinux
-fi
-chmod 640 /sys/fs/selinux/enforce
-if [ -x "\$(command -v resetprop)" ]
-then
-	resetprop -n ro.boot.selinux enforcing
-fi
-if [ -x "\$(command -v resetprop)" ] && [ -n "\$(resetprop ro.build.selinux)" ]
-then
-	resetprop --delete ro.build.selinux
-fi
-resetprop -n -p init.svc.adb_root ""
-adbroot="$(getprop service.adb.root)"
-if [ -n "$adbroot" ]; then
-    resetprop -n -p service.adb.root ""
-fi
-
 # Android Device/Kernel Settings/Parameters Modifications.
 [ -f "$MODPATH/system_settings.sh" ] && sh "$MODPATH/system_settings.sh"
 [ -f "$MODPATH/system_governors.sh" ] && sh "$MODPATH/system_governors.sh"
 [ -f "$MODPATH/system_kernel.sh" ] && sh "$MODPATH/system_kernel.sh"
 [ -f "$MODPATH/system_cpu_gpu_power.sh" ] && sh "$MODPATH/system_cpu_gpu_power.sh"
+
+[ -f "$MODPATH/system_settings.sh" ] && sh "$MODPATH/system_settings.sh"
+[ -f "$MODPATH/system_governors.sh" ] && sh "$MODPATH/system_governors.sh"
+[ -f "$MODPATH/system_kernel.sh" ] && sh "$MODPATH/system_kernel.sh"
+[ -f "$MODPATH/system_cpu_gpu_power.sh" ] && sh "$MODPATH/system_cpu_gpu_power.sh"
+
+# OS System SetProps/ResetProps.
+set_prop() {
+    local prop="$1"
+    local val="$2"
+    local current
+    current="$(resetprop "$prop" 2>/dev/null)"
+    if [ "$current" != "$val" ]; then
+        case "$prop" in
+            ro.*|vendor.*) resetprop -n "$prop" "$val" ;;
+            *) resetprop "$prop" "$val" ;;
+        esac
+        log_msg "set $prop -> $val"
+    fi
+}
+
+delete_prop() {
+    local prop="$1"
+    if [ -n "$(resetprop "$prop" 2>/dev/null)" ]; then
+        resetprop --delete "$prop"
+        log_msg "deleted $prop"
+    fi
+}
+
+clear_prop() {
+    local prop="$1"
+    if [ -n "$(getprop "$prop" 2>/dev/null)" ]; then
+        resetprop -n -p "$prop" ""
+        log_msg "cleared $prop"
+    fi
+}
+
+if [ -e /sys/fs/selinux/enforce ]; then
+    chmod 640 /sys/fs/selinux/enforce 2>/dev/null
+fi
+
+if command -v resetprop >/dev/null 2>&1; then
+    set_prop init.svc.adb_root "stopped"
+    set_prop service.adb.root "0"
+    set_prop ro.adb.secure "1"
+    set_prop ro.build.tags "release-keys"
+    set_prop ro.build.type "user"
+    set_prop ro.debuggable "0"
+    set_prop ro.secure "1"
+    set_prop sys.oem_unlock_allowed "0"
+    set_prop ro.boot.flash.locked "1"
+    set_prop ro.secureboot.lockstate "locked"
+    set_prop ro.boot.realme.lockstate "1"
+    set_prop ro.boot.vbmeta.device_state "locked"
+    set_prop vendor.boot.vbmeta.device_state "locked"
+    set_prop ro.boot.verifiedbootstate "green"
+    set_prop vendor.boot.verifiedbootstate "green"
+    set_prop ro.boot.warranty_bit "0"
+    set_prop ro.warranty_bit "0"
+    delete_prop ro.build.selinux
+    clear_prop init.svc.adb_root
+    clear_prop service.adb.root
+fi

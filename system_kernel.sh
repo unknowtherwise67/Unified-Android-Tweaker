@@ -147,16 +147,18 @@ K_MIN=$(echo "$KVER" | cut -d. -f2)
 K_NUM=$((K_MAJ * 100 + K_MIN))
 API_LEVEL=$(getprop ro.build.version.sdk 2>/dev/null)
 [ -z "$API_LEVEL" ] && API_LEVEL=0
+
 NCPU=$(nproc 2>/dev/null)
 [ -z "$NCPU" ] && NCPU=8
-ALL_CPU_MASK=$((1))
+
+ALL_CPU_MASK=1
 i=0
 while [ "$i" -lt "$NCPU" ]; do
 	ALL_CPU_MASK=$((ALL_CPU_MASK * 2))
 	i=$((i + 1))
 done
 ALL_CPU_MASK=$((ALL_CPU_MASK - 1))
-[ "$ALL_CPU_MASK" -le 0 ] && ALL_CPU_MASK="255"
+[ "$ALL_CPU_MASK" -le 0 ] && ALL_CPU_MASK=255
 
 for sched in /proc/sys/kernel /sys/kernel/debug /sys/kernel/debug/sched
 do
@@ -214,6 +216,8 @@ do
 	write "$sched/sched_downmigrate" 25
 	write "$sched/sched_group_upmigrate" 45
 	write "$sched/sched_group_downmigrate" 25
+	write "$sched/sched_grp_upmigrate" 45
+	write "$sched/sched_grp_downmigrate" 25
 	write "$sched/sched_walt_init_task_load_pct" 50
 	write "$sched/sched_init_task_load" 50
 	write "$sched/sched_initial_task_util" 128
@@ -241,13 +245,20 @@ do
 	write "$sched/sched_assist_scenes" 255
 	write "$sched/sched_assist_enabled" 1
 	write "$sched/sched_assist_ux_uclamp_max_enable" 1
+
+	# Kernel 6.0+ and 6.6+ EEVDF / low-latency tunables
+	if [ "$K_NUM" -ge 600 ]; then
+		write "$sched/sched_min_granularity_ns" 1000000
+		write "$sched/sched_wakeup_granularity_ns" 500000
+		write "$sched/sched_migration_cost_ns" 250000
+	fi
 	if [ "$K_NUM" -ge 606 ]; then
 		write "$sched/base_slice_ns" 3000000
+		write "$sched/sched_base_slice_ns" 3000000
 	fi
 done
 
-for walt_dir in /proc/sys/walt /sys/module/walt/parameters /sys/kernel/walt
-do
+for walt_dir in /proc/sys/walt /sys/module/walt/parameters /sys/kernel/walt; do
 	write "$walt_dir/sched_upmigrate" 45
 	write "$walt_dir/sched_downmigrate" 25
 	write "$walt_dir/sched_group_upmigrate" 45
@@ -255,17 +266,19 @@ do
 	write "$walt_dir/sched_walt_init_task_load_pct" 50
 	write "$walt_dir/sched_walt_rotate_big_tasks" 1
 	write "$walt_dir/sched_coloc_busy_hyst_ns" 50000000
+	if [ "$K_NUM" -ge 600 ]; then
+		write "$walt_dir/sched_coloc_busy_hyst_max_ms" 30
+		write "$walt_dir/sched_big_task_rotation" 1
+	fi
 done
 
-for vnd_dir in /proc/sys/oplus_scheduler/sched_assist /sys/module/oplus_bsp_task_sched/parameters /sys/module/mtk_core_pause/parameters
-do
+for vnd_dir in /proc/sys/oplus_scheduler/sched_assist /sys/module/oplus_bsp_task_sched/parameters /sys/module/mtk_core_pause/parameters; do
 	write "$vnd_dir/sched_assist_enabled" 1
 	write "$vnd_dir/sched_assist_scenes" 255
 	write "$vnd_dir/sched_assist_ux_uclamp_max_enable" 1
 done
 
-for sf in /sys/kernel/debug/sched_features /sys/kernel/sched_features
-do
+for sf in /sys/kernel/debug/sched_features /sys/kernel/sched_features; do
 	write "$sf" NO_GENTLE_FAIR_SLEEPERS
 	write "$sf" NO_HRTICK
 	write "$sf" NO_DOUBLE_TICK
@@ -291,9 +304,17 @@ do
 	write "$sf" NO_ENERGY_AWARE
 	write "$sf" NO_SCHED_HMP
 	write "$sf" NO_SCHED_MTK_EAS
+
+	if [ "$K_NUM" -ge 600 ]; then
+		write "$sf" RUN_TO_PARITY
+		write "$sf" NO_PLACE_LAG
+	fi
+
 	if [ "$K_NUM" -ge 606 ]; then
 		write "$sf" EEVDF
 		write "$sf" WAKEUP_PREEMPTION
+		write "$sf" NO_DELAY_DEQUEUE
+		write "$sf" NO_DELAY_ZERO
 	else
 		write "$sf" WAKEUP_PREEMPTION
 	fi
