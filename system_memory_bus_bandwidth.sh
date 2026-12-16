@@ -7,7 +7,7 @@ write() {
 	fi
 }
 
-for mem_governor in /sys/devices/system/cpu/bus_dvcs/* /sys/devices/system/cpu/bus_dvcs/*/*qcom* /sys/devices/system/cpu/bus_dvcs/*/memlat*
+for mem_governor in /sys/devices/system/cpu/bus_dvcs/* /sys/devices/system/cpu/bus_dvcs/*/*qcom* /sys/devices/system/cpu/bus_dvcs/*/memlat* /sys/class/devfreq/soc* /sys/*/devfreq/soc*
 do 
 	write "$mem_governor/governor" "performance"
 done
