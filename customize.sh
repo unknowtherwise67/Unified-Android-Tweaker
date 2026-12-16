@@ -13,6 +13,8 @@ set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/system_settings.sh" 0 0 0755
 set_perm "$MODPATH/system_kernel.sh" 0 0 0755
+set_perm "$MODPATH/system_cpu_idle_states.sh" 0 0 0755
+set_perm "$MODPATH/system_memory_bus_bandwidth.sh" 0 0 0755
 set_perm "$MODPATH/system_governors.sh" 0 0 0755
 set_perm "$MODPATH/system_cpu_gpu_power.sh" 0 0 0755
 
@@ -61,6 +63,8 @@ ui_print "- Fine-tunning Android System/User/Kernel settings, tunables and other
 sh $MODPATH/system_settings.sh
 sh $MODPATH/system_governors.sh
 sh $MODPATH/system_kernel.sh
+sh $MODPATH/system_cpu_idle_states.sh
+sh $MODPATH/system_memory_bus_bandwidth.sh
 sh $MODPATH/system_cpu_gpu_power.sh
 ui_print "- Completed."
 

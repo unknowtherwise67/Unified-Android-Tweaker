@@ -7,9 +7,6 @@ write() {
 	fi
 }
 
-# Sync Data.
-sync
-
 # System Blurs Effects.
 wm disable-blur 0
 settings put global disable_window_blurs 0

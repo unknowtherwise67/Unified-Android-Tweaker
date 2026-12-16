@@ -7,9 +7,6 @@ write() {
 	fi
 }
 
-# Sync Data.
-sync
-
 # CPU Cores Online/Offline, CPU/GPU Clocks/Frequencies Speed and Device Charging Power Modification.
 # NOTE:
 # THIS PARAMETERS IS OPTIONAL.
@@ -51,7 +48,6 @@ write /sys/devices/system/cpu/cpu7/cpufreq/scaling_min_freq
 write /sys/devices/system/cpu/cpu9/cpufreq/scaling_min_freq 
 
 # ADRENO GPU Clocks and Frequencies
-write /sys/class/kgsl/kgsl-3d0/devfreq/governor 
 write /sys/class/kgsl/kgsl-3d0/devfreq/min_freq 
 write /sys/class/kgsl/kgsl-3d0/devfreq/max_freq 
 
@@ -103,5 +99,5 @@ write /sys/devices/platform/*.pvrsrvkm/max_freq
 write /sys/devices/platform/*.powervr/min_freq 
 write /sys/devices/platform/*.powervr/max_freq 
 
-# Device Charging Current (May be deprecated)
+# Device Charging Current
 write /sys/class/power_supply/battery/constant_charge_current_max 

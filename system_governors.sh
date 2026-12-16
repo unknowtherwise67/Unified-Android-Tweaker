@@ -1,22 +1,28 @@
-# USER CONFIGURATION (SPACE-SEPARATED BY ORDER / PRIORITY).
-# Leave empty ("") to skip or leave the configurations, system parts untouched.
 CPU_GOVERNORS=""
 GPU_GOVERNORS=""
 IO_SCHEDULERS="none noop mq-deadline deadline kyber bfq cfq"
+TCP_CONGESTION=""
 UFS_GOVERNORS="performance"
 NAND_GOVERNORS="performance"
 STORAGE_GOVERNORS="performance"
 
 # Write to OS System/Device and Hardware Files.
-write_node() {
+write() {
     node="$1"
     val="$2"
-    [ -e "$node" ] && [ -w "$node" ] && chmod 0644 "$node" 2>/dev/null && echo "$val" > "$node" 2>/dev/null
+    [ -e "$node" ] && [ -w "$node" ] || return 1
+
+    current=$(cat "$node" 2>/dev/null | tr -d '[]' | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
+    if [ "$current" = "$val" ]; then
+        return 0
+    fi
+    echo "$val" > "$node" 2>/dev/null
 }
-is_io_excluded() {
+
+is_io_exclusion() {
     dev_name="$1"
     case "$dev_name" in
-        loop*|dm-*|zram*|ram*|sr*|md*|mtdblock*|ubi*)
+        loop*|dm-*|zram*|ram*|sr*|md*)
             return 0
             ;;
         *)
@@ -24,14 +30,16 @@ is_io_excluded() {
             ;;
     esac
 }
+
 get_available() {
     candidates="$1"
     avail_raw="$2"
-    avail_clean=" $(echo "$avail_raw" | tr -d '[]' | tr '\n' ' ') "
+    [ -n "$candidates" ] && [ -n "$avail_raw" ] || return 1
+    avail_clean=" $(printf '%s' "$avail_raw" | tr -d '[]' | tr '\r\n\t' '   ' | tr -s ' ') "
     for item in $candidates; do
         case "$avail_clean" in
             *" $item "*)
-                echo "$item"
+                printf '%s\n' "$item"
                 return 0
                 ;;
         esac
@@ -39,39 +47,48 @@ get_available() {
     return 1
 }
 
-# Sync Data.
-sync
+set_governor() {
+    candidates="$1"
+    gov_node="$2"
+    avail_node="$3"
+    [ -f "$gov_node" ] || return 0
+    if [ -z "$avail_node" ]; then
+        avail_node="$(dirname "$gov_node")/available_governors"
+    fi
+    [ -f "$avail_node" ] || return 0
+    avail_val=$(cat "$avail_node" 2>/dev/null)
+    chosen=$(get_available "$candidates" "$avail_val")
+    [ -n "$chosen" ] && write "$gov_node" "$chosen"
+}
 
-# Executions.
 if [ -n "$CPU_GOVERNORS" ]; then
-    for cpu_dir in /sys/devices/system/cpu/cpu*/cpufreq; do
+    for cpu_dir in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do
         [ -d "$cpu_dir" ] || continue
-        gov_node="$cpu_dir/scaling_governor"
-        avail_node="$cpu_dir/scaling_available_governors"
-        [ -f "$gov_node" ] && [ -f "$avail_node" ] || continue
-        chosen=$(get_available "$CPU_GOVERNORS" "$(cat "$avail_node" 2>/dev/null)")
-        [ -n "$chosen" ] && write_node "$gov_node" "$chosen"
+        set_governor \
+            "$CPU_GOVERNORS" \
+            "$cpu_dir/scaling_governor" \
+            "$cpu_dir/scaling_available_governors"
     done
 fi
 
 if [ -n "$GPU_GOVERNORS" ]; then
-    gpu_gov_paths=""
+    seen_gpu=" "
     for p in \
         /sys/class/kgsl/kgsl-3d0/devfreq/governor \
         /sys/class/devfreq/*gpu*/governor \
         /sys/class/devfreq/*mali*/governor \
         /sys/class/devfreq/*kgsl*/governor \
         /sys/devices/platform/*mali*/devfreq/governor \
-        /sys/devices/platform/*gpu*/devfreq/governor
+        /sys/devices/platform/*mali*/*/devfreq/governor \
+        /sys/devices/platform/*gpu*/devfreq/governor \
+        /sys/devices/platform/*gpu*/*/devfreq/governor
     do
-        [ -f "$p" ] && gpu_gov_paths="$gpu_gov_paths $p"
-    done
-    for gov_node in $gpu_gov_paths; do
-        gpu_dir=$(dirname "$gov_node")
-        avail_node="$gpu_dir/available_governors"
-        [ -f "$avail_node" ] || continue
-        chosen=$(get_available "$GPU_GOVERNORS" "$(cat "$avail_node" 2>/dev/null)")
-        [ -n "$chosen" ] && write_node "$gov_node" "$chosen"
+        [ -f "$p" ] || continue
+        case "$seen_gpu" in
+            *" $p "*) continue ;;
+        esac
+        seen_gpu="${seen_gpu}${p} "
+        set_governor "$GPU_GOVERNORS" "$p" ""
     done
 fi
 
@@ -79,55 +96,60 @@ if [ -n "$IO_SCHEDULERS" ]; then
     for blk_dir in /sys/block/*; do
         [ -d "$blk_dir" ] || continue
         dev_name=$(basename "$blk_dir")
-        is_io_excluded "$dev_name" && continue
+        is_io_exclusion "$dev_name" && continue
         sched_node="$blk_dir/queue/scheduler"
         [ -f "$sched_node" ] || continue
         avail_scheds=$(cat "$sched_node" 2>/dev/null)
         chosen=$(get_available "$IO_SCHEDULERS" "$avail_scheds")
-        [ -n "$chosen" ] && write_node "$sched_node" "$chosen"
+        [ -n "$chosen" ] && write "$sched_node" "$chosen"
     done
 fi
 
+if [ -n "$TCP_CONGESTION" ]; then
+    tcp_node="/proc/sys/net/ipv4/tcp_congestion_control"
+    tcp_avail_node="/proc/sys/net/ipv4/tcp_available_congestion_control"
+    if [ -f "$tcp_node" ] && [ -f "$tcp_avail_node" ]; then
+        chosen=$(get_available "$TCP_CONGESTION" "$(cat "$tcp_avail_node" 2>/dev/null)")
+        [ -n "$chosen" ] && write "$tcp_node" "$chosen"
+    fi
+fi
+
 if [ -n "$UFS_GOVERNORS" ]; then
-    ufs_gov_paths=""
+    seen_ufs=" "
     for p in \
         /sys/class/devfreq/*ufs*/governor \
         /sys/devices/platform/*ufshc*/devfreq/governor \
         /sys/devices/platform/*ufshc*/*/devfreq/governor
     do
-        [ -f "$p" ] && ufs_gov_paths="$ufs_gov_paths $p"
-    done
-    for gov_node in $ufs_gov_paths; do
-        ufs_dir=$(dirname "$gov_node")
-        avail_node="$ufs_dir/available_governors"
-        [ -f "$avail_node" ] || continue
-        chosen=$(get_available "$UFS_GOVERNORS" "$(cat "$avail_node" 2>/dev/null)")
-        [ -n "$chosen" ] && write_node "$gov_node" "$chosen"
+        [ -f "$p" ] || continue
+        case "$seen_ufs" in
+            *" $p "*) continue ;;
+        esac
+        seen_ufs="${seen_ufs}${p} "
+        set_governor "$UFS_GOVERNORS" "$p" ""
     done
 fi
 
 if [ -n "$NAND_GOVERNORS" ]; then
-    nand_gov_paths=""
+    seen_nand=" "
     for p in \
         /sys/class/devfreq/*nand*/governor \
         /sys/class/devfreq/*mtd*/governor \
         /sys/devices/platform/*nand*/devfreq/governor \
         /sys/devices/platform/*nand*/governor \
-        /sys/class/mtd/mtd*/governor
+        /sys/class/mtd/mtd[0-9]*/governor
     do
-        [ -f "$p" ] && nand_gov_paths="$nand_gov_paths $p"
-    done
-    for gov_node in $nand_gov_paths; do
-        nand_dir=$(dirname "$gov_node")
-        avail_node="$nand_dir/available_governors"
-        [ -f "$avail_node" ] || continue
-        chosen=$(get_available "$NAND_GOVERNORS" "$(cat "$avail_node" 2>/dev/null)")
-        [ -n "$chosen" ] && write_node "$gov_node" "$chosen"
+        [ -f "$p" ] || continue
+        case "$seen_nand" in
+            *" $p "*) continue ;;
+        esac
+        seen_nand="${seen_nand}${p} "
+        set_governor "$NAND_GOVERNORS" "$p" ""
     done
 fi
 
 if [ -n "$STORAGE_GOVERNORS" ]; then
-    storage_gov_paths=""
+    seen_storage=" "
     for p in \
         /sys/class/devfreq/*mmc*/governor \
         /sys/class/devfreq/*nvme*/governor \
@@ -135,13 +157,16 @@ if [ -n "$STORAGE_GOVERNORS" ]; then
         /sys/class/mmc_host/mmc*/clk_scaling/governor \
         /sys/class/mmc_host/mmc*/devfreq/governor
     do
-        [ -f "$p" ] && storage_gov_paths="$storage_gov_paths $p"
-    done
-    for gov_node in $storage_gov_paths; do
-        storage_dir=$(dirname "$gov_node")
-        avail_node="$storage_dir/available_governors"
-        [ -f "$avail_node" ] || continue
-        chosen=$(get_available "$STORAGE_GOVERNORS" "$(cat "$avail_node" 2>/dev/null)")
-        [ -n "$chosen" ] && write_node "$gov_node" "$chosen"
+        [ -f "$p" ] || continue
+        case "$seen_storage" in
+            *" $p "*) continue ;;
+        esac
+        seen_storage="${seen_storage}${p} "
+        base_dir=$(dirname "$p")
+        avail_file="$base_dir/available_governors"
+        if [ ! -f "$avail_file" ] && [ -f "$(dirname "$base_dir")/devfreq/available_governors" ]; then
+            avail_file="$(dirname "$base_dir")/devfreq/available_governors"
+        fi
+        set_governor "$STORAGE_GOVERNORS" "$p" "$avail_file"
     done
 fi
