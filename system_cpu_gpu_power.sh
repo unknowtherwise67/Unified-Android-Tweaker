@@ -52,7 +52,7 @@ write /sys/class/kgsl/kgsl-3d0/devfreq/max_freq
 # MEDIATEK GPU Clocks and Frequencies
 # 1 = Enable Automatic Configurations
 # 0 = Disable Automatic Configurations
-CONFIGURE_ENABLED=1
+CONFIGURE_ENABLED=0
 [ "$CONFIGURE_ENABLED" = 1 ] || exit 0
 [ "$(id -u)" -eq 0 ] || exit 1
 OPP_DUMP="/proc/gpufreq/gpufreq_opp_dump"

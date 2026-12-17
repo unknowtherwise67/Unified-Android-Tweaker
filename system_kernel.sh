@@ -615,9 +615,10 @@ for dev_dir in /sys/block/*; do
 	write "$iosched/back_seek_max" 1048576
 done
 
-write /sys/module/msm_thermal/core_control/enabled 0
-write /sys/module/msm_thermal/vdd_restriction/enabled 0
-write /sys/module/msm_thermal/parameters/enabled N
+write /sys/module/msm_thermal/core_control/enabled 1
+write /sys/module/msm_thermal/vdd_restriction/enabled 1
+write /sys/module/msm_thermal/vdd_mx/enabled 1
+write /sys/module/msm_thermal/parameters/enabled Y
 
 write /sys/kernel/gpu/boost 1
 write /sys/kernel/gpu/gpu_max_clock 0
@@ -763,7 +764,7 @@ do
     write "$stune/cpu.uclamp_max_effective" 100
 done
 
-write /proc/sys/kernel/sched_util_clamp_min 256
+write /proc/sys/kernel/sched_util_clamp_min 512
 write /proc/sys/kernel/sched_util_clamp_max 1024
 write /proc/sys/kernel/sched_util_clamp_min_rt_default 512
 
