@@ -1,7 +1,6 @@
 CPU_GOVERNORS=""
 GPU_GOVERNORS=""
 IO_SCHEDULERS="none noop mq-deadline deadline kyber bfq cfq"
-TCP_CONGESTION=""
 UFS_GOVERNORS="performance"
 NAND_GOVERNORS="performance"
 STORAGE_GOVERNORS="performance"
@@ -103,15 +102,6 @@ if [ -n "$IO_SCHEDULERS" ]; then
         chosen=$(get_available "$IO_SCHEDULERS" "$avail_scheds")
         [ -n "$chosen" ] && write "$sched_node" "$chosen"
     done
-fi
-
-if [ -n "$TCP_CONGESTION" ]; then
-    tcp_node="/proc/sys/net/ipv4/tcp_congestion_control"
-    tcp_avail_node="/proc/sys/net/ipv4/tcp_available_congestion_control"
-    if [ -f "$tcp_node" ] && [ -f "$tcp_avail_node" ]; then
-        chosen=$(get_available "$TCP_CONGESTION" "$(cat "$tcp_avail_node" 2>/dev/null)")
-        [ -n "$chosen" ] && write "$tcp_node" "$chosen"
-    fi
 fi
 
 if [ -n "$UFS_GOVERNORS" ]; then

@@ -8,11 +8,17 @@ write() {
 }
 
 # Manual CPU Cores Online/Offline, CPU/GPU Clocks/Frequencies Speed and Device Charging Power Modification.
-# Note that CPU/GPU Clocks/Frequencies Speed modification may not work and/or supported due to hardware sources codes limitations from OEMs/Manufactuers.
+# If you dont know about this or how to.
+# It's recommended to leave it default
+# Since automatic modifications and configuration is Enabled by default.
+# If you want to modify, find it below and follow its instructions.
+# CPU/GPU Clocks/Frequencies Speed modification may not work and/or supported 
+# Due to hardware sources codes limitations from OEMs/Manufactuers.
 # For Device Charging Power Modification:
 # Be sure to set the value correctly - For example: 1500000 = 1500 mAh = Around 5 and 6 Watt.
-# Note that this modification may not/no longer work and/or supported, including newer Android Devices, due to hardware sources codes limitations from OEMs/Manufactuers.
-# Get correct information about the device's max charging current value (Wattage or mAh).
+# This modification may not/no longer work and/or supported.
+# Including newer Android Devices, due to hardware sources codes limitations from OEMs/Manufactuers.
+
 for online in /sys/devices/system/cpu/*/online
 do
 	write "$online" 1
@@ -44,7 +50,41 @@ write /sys/class/kgsl/kgsl-3d0/devfreq/min_freq
 write /sys/class/kgsl/kgsl-3d0/devfreq/max_freq 
 
 # MEDIATEK GPU Clocks and Frequencies
-write /proc/gpufreq/gpufreq_opp_freq 
+# 1 = Enable Automatic Configurations
+# 0 = Disable Automatic Configurations
+CONFIGURE_ENABLED=1
+[ "$CONFIGURE_ENABLED" = 1 ] || exit 0
+[ "$(id -u)" -eq 0 ] || exit 1
+OPP_DUMP="/proc/gpufreq/gpufreq_opp_dump"
+OPP_FREQ="/proc/gpufreq/gpufreq_opp_freq"
+GED_UPBOUND="/sys/kernel/debug/ged/hal/custom_upbound_gpu_freq"
+if [ -r "$OPP_DUMP" ] && [ -w "$OPP_FREQ" ]; then
+    MAX_FREQ=0
+    while IFS= read -r line; do
+        case "$line" in
+            *freq*)
+                val="${line#*freq}"
+                val="${val#*=}"
+                val="${val%%,*}"
+                val="${val#"${val%%[![:space:]]*}"}"
+                val="${val%%[[:space:]]*}"
+                case "$val" in
+                    ''|*[!0-9]*) ;;
+                    *) [ "$val" -gt "$MAX_FREQ" ] && MAX_FREQ="$val" ;;
+                esac
+                ;;
+        esac
+    done < "$OPP_DUMP"
+    if [ "$MAX_FREQ" -gt 0 ]; then
+        echo "$MAX_FREQ" > "$OPP_FREQ" 2>/dev/null
+        [ -w "$GED_UPBOUND" ] && echo "$MAX_FREQ" > "$GED_UPBOUND" 2>/dev/null
+    fi
+    exit 0
+fi
+OPP_V2="/proc/gpufreqv2/fix_target_opp_index"
+if [ -w "$OPP_V2" ]; then
+    echo 0 > "$OPP_V2" 2>/dev/null
+fi
 
 # ARM MALI GPU Clocks and Frequencies
 write /sys/devices/platform/11800000.mali/devfreq/devfreq0/min_freq 
@@ -85,7 +125,8 @@ write /sys/devices/platform/*.powervr/max_freq
 write /sys/class/power_supply/battery/constant_charge_current_max 
 
 # Automatic CPU/GPU Clocks/Frequencies Speed Modification.
-# User Configurable
+# 1 = Enable Automatic Configurations
+# 0 = Disable Automatic Configurations
 CONFIGURE_ENABLED=1
 
 # Executions
