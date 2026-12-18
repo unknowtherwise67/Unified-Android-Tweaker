@@ -7,7 +7,6 @@ write() {
 	fi
 }
 
-# Device/Hardware/Kernel/Other
 KVER=$(uname -r 2>/dev/null)
 K_MAJ=$(printf '%s' "$KVER" | cut -d. -f1 | tr -cd '0-9')
 K_MIN=$(printf '%s' "$KVER" | cut -d. -f2 | tr -cd '0-9')
@@ -31,6 +30,7 @@ ALL_CPU_MASK=$((ALL_CPU_MASK - 1))
 ALL_CPU_HEX=$(printf '%x' "$ALL_CPU_MASK" 2>/dev/null)
 [ -z "$ALL_CPU_HEX" ] && ALL_CPU_HEX="ff"
 
+# Device/Hardware/Kernel/Other
 write /sys/kernel/rcu_expedited 1
 write /sys/kernel/rcu_normal 0
 write /sys/module/rcutree/parameters/rcu_expedited 1
@@ -772,7 +772,7 @@ for governor in /sys/*/system/cpu/*/cpufreq/* /sys/*/system/cpu/cpufreq/* /sys/*
 do
 	write "$governor/boost" 1
 	write "$governor/pl" 1
-	write "$governor/hispeed_freq" 1500000
+	write "$governor/hispeed_freq" 0
 	write "$governor/freq_step" 35
 	write "$governor/fastlane" 1
 	write "$governor/fast_ramp_down" 0
@@ -781,10 +781,10 @@ do
 	write "$governor/max_freq_hysteresis" 0
 	write "$governor/align_freq" 1
 	write "$governor/latency_weight" 1000
-	write "$governor/rtg_boost_freq" 1500000
-	write "$governor/silver_rtg_boost_freq" 1200000
-	write "$governor/gold_rtg_boost_freq" 1500000
-	write "$governor/prime_rtg_boost_freq" 1800000
+	write "$governor/rtg_boost_freq" 0
+	write "$governor/silver_rtg_boost_freq" 0
+	write "$governor/gold_rtg_boost_freq" 0
+	write "$governor/prime_rtg_boost_freq" 0
 	write "$governor/exp_util" 1
 	write "$governor/use_pelt" 0
 	write "$governor/adaptive_low_freq" 0
@@ -815,6 +815,8 @@ do
 	write "$governor/freq_dec_notify" 500000
 	write "$governor/two_phase_freq" 0
 	write "$governor/screen_off_maxfreq" 0
+	write "$governor/xp_enable" 0
+	write "$governor/strict_tier" 0
 	write "$governor/io_is_busy" 1
 	write "$governor/iowait_boost_enable" 1
 	write "$governor/timer_slack" 5000
