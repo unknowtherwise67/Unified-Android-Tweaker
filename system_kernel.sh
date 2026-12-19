@@ -238,7 +238,7 @@ do
 	write "$sched/sched_conservative_pl" 0
 	write "$sched/perf_cpu_time_max_percent" 1
 	write "$sched/sched_util_clamp_max" 1024
-	write "$sched/sched_util_clamp_min" 256
+	write "$sched/sched_util_clamp_min" 512
 	write "$sched/sched_util_clamp_min_rt_default" 512
 	write "$sched/sched_cfs_boost" 20
 	write "$sched/schedtune.boost" 20
@@ -708,7 +708,10 @@ do
 	write "$core_ctl/min_cpus" 2
 	write "$core_ctl/min_cpus" 3
 	write "$core_ctl/min_cpus" 4
+	write "$core_ctl/task_thres" 1
 	write "$core_ctl/task_thres" 2
+	write "$core_ctl/task_thres" 3
+	write "$core_ctl/task_thres" 4
 	write "$core_ctl/offline_delay_ms" 500
 	write "$core_ctl/busy_up_thres" 0
 	write "$core_ctl/busy_down_thres" 0
