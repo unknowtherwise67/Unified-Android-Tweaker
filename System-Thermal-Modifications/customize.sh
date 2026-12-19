@@ -1,9 +1,13 @@
 # Log the date and time
 echo "- Time of execution: $(date)"
 
+# Setting Permissions
+set_perm "$MODPATH/service.sh" 0 0 0755
+
 # Completions
 ui_print ""
 ui_print "- Root Module and its files installation are completed."
+ui_print "- Root Module parameters will be appiled on boot."
 ui_print "- Please REBOOT/RESTART the Device for effects."
 ui_print ""
 ui_print "- ADDITIONAL NOTES:"

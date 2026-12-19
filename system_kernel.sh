@@ -615,11 +615,6 @@ for dev_dir in /sys/block/*; do
 	write "$iosched/back_seek_max" 1048576
 done
 
-write /sys/module/msm_thermal/core_control/enabled 0
-write /sys/module/msm_thermal/vdd_restriction/enabled 0
-write /sys/module/msm_thermal/vdd_mx/enabled 0
-write /sys/module/msm_thermal/parameters/enabled N
-
 write /sys/kernel/gpu/boost 1
 write /sys/kernel/gpu/gpu_max_clock 0
 write /proc/mali/always_on 1
