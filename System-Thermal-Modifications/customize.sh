@@ -2,7 +2,13 @@
 echo "- Time of execution: $(date)"
 
 # Setting Permissions
+set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/service.sh" 0 0 0755
+set_perm "$MODPATH/system_thermal.sh" 0 0 0755
+
+# Android System Kernel Modifications.
+sh $MODPATH/system_settings.sh
+sh $MODPATH/system_thermal.sh
 
 # Completions
 ui_print ""
