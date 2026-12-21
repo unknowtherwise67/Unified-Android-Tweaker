@@ -757,12 +757,12 @@ write_uclamp_group() {
     local umax="$3"
     local lat="$4"
     [ -d "$base" ] || return 0
-    write_val "$base/cpu.uclamp.min" "$umin"
-    write_val "$base/cpu.uclamp.max" "$umax"
-    write_val "$base/cpu.uclamp.latency_sensitive" "$lat"
-    write_val "$base/uclamp.min" "$umin"
-    write_val "$base/uclamp.max" "$umax"
-    write_val "$base/uclamp.latency_sensitive" "$lat"
+    write "$base/cpu.uclamp.min" "$umin"
+    write "$base/cpu.uclamp.max" "$umax"
+    write "$base/cpu.uclamp.latency_sensitive" "$lat"
+    write "$base/uclamp.min" "$umin"
+    write "$base/uclamp.max" "$umax"
+    write "$base/uclamp.latency_sensitive" "$lat"
 }
 
 write_stune_group() {
@@ -772,9 +772,9 @@ write_stune_group() {
     local colocate="$4"
     [ -d "$base" ] || return 0
 
-    write_val "$base/schedtune.boost" "$boost"
-    write_val "$base/schedtune.prefer_idle" "$prefer_idle"
-    write_val "$base/schedtune.colocate" "$colocate"
+    write "$base/schedtune.boost" "$boost"
+    write "$base/schedtune.prefer_idle" "$prefer_idle"
+    write "$base/schedtune.colocate" "$colocate"
 }
 
 get_cpuctl_root() {
