@@ -712,55 +712,94 @@ do
 	write "$core_ctl/busy_down_thres" 0
 done
 
-for cpuset in /dev/cpuset/*
-do
-    write "$cpuset/cpus" 0-1
-    write "$cpuset/cpus" 0-2
-    write "$cpuset/cpus" 0-3
-    write "$cpuset/cpus" 0-4
-    write "$cpuset/cpus" 0-5
-    write "$cpuset/cpus" 0-6
-    write "$cpuset/cpus" 0-7
-    write "$cpuset/cpus" 0-8
-    write "$cpuset/cpus" 0-9
-    write "$cpuset/cpus" 0-10
-    write "$cpuset/cpus" 0-11
+get_cpu_range() {
+    local range=""
+    for node in /sys/devices/system/cpu/present \
+                /sys/devices/system/cpu/possible \
+                /sys/devices/system/cpu/online; do
+        if [ -r "$node" ]; then
+            range=$(cat "$node" 2>/dev/null)
+            range=$(printf '%s' "$range" | tr -d '[:space:]')
+            [ -n "$range" ] && { printf '%s\n' "$range"; return 0; }
+        fi
+    done
+    if command -v nproc >/dev/null 2>&1; then
+        count=$(nproc 2>/dev/null)
+    else
+        count=$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)
+    fi
+    case "$count" in
+        ''|*[!0-9]*) return 1 ;;
+        0) return 1 ;;
+        1) printf '0\n' ;;
+        *) printf '0-%d\n' "$((count - 1))" ;;
+    esac
+}
+
+CPU_RANGE=$(get_cpu_range) || exit 1
+if [ -r /dev/cpuset/cpus ]; then
+    ROOT_CPUS=$(tr -d '[:space:]' < /dev/cpuset/cpus 2>/dev/null)
+    [ -n "$ROOT_CPUS" ] && CPU_RANGE="$ROOT_CPUS"
+fi
+
+for cpuset in /dev/cpuset/*; do
+    [ -d "$cpuset" ] || continue
+    target="$cpuset/cpus"
+    [ -w "$target" ] || continue
+    current=$(tr -d '[:space:]' < "$target" 2>/dev/null)
+    [ "$current" = "$CPU_RANGE" ] && continue
+    write "$target" "$CPU_RANGE"
 done
 
-for stune in /dev/stune/* /dev/cpuctl/*
-do
-    write "$stune/schedtune.boost" 20
-    write "$stune/sched_cfs_boost" 20
-    write "$stune/schedtune.colocate" 1
-    write "$stune/schedtune.sched_boost_enabled" 1
-    write "$stune/schedtune.prefer_high_cap" 1
-    write "$stune/schedtune.prefer_idle" 1
-    write "$stune/cpu.uclamp.latency_sensitive" 1
-    write "$stune/schedtune.sched_boost_no_override" 1
-    write "$stune/cgroup.sane_behavior" 0
-    write "$stune/schedtune.capacity.min" 100
-    write "$stune/schedtune.cpucapacity.min" 100
-    write "$stune/schedtune.uclamp.min.effective" 100
-    write "$stune/cpu.cpucapacity_min" 100
-    write "$stune/cpu.uclamp.max.effective" 100
-    write "$stune/cpu.uclamp.min" 100
-    write "$stune/cpu.uclamp" 100
-    write "$stune/cpu_uclamp.min" 100
-    write "$stune/cpu_uclamp.min.effective" 100
-    write "$stune/cpu.uclamp.max" 100
-    write "$stune/cpu.uclamp.max.effective" 100
-    write "$stune/schedtune.capacity_min" 100
-    write "$stune/schedtune.cpucapacity_min" 100
-    write "$stune/schedtune.uclamp.min_effective" 100
-    write "$stune/cpu.cpucapacity_min" 100
-    write "$stune/cpu.uclamp_max_effective" 100
-    write "$stune/cpu.uclamp_min" 100
-    write "$stune/cpu.uclamp" 100
-    write "$stune/cpu_uclamp_min" 100
-    write "$stune/cpu_uclamp_min.effective" 100
-    write "$stune/cpu.uclamp_max" 100
-    write "$stune/cpu.uclamp_max_effective" 100
-done
+tune_uclamp_group() {
+    local base="$1"
+    local umin="$2"
+    local umax="$3"
+    local lat="$4"
+    [ -d "$base" ] || return 0
+    write "$base/cpu.uclamp.min" "$umin"
+    write "$base/cpu.uclamp.max" "$umax"
+    write "$base/cpu.uclamp.latency_sensitive" "$lat"
+}
+
+write_stune_group() {
+    local base="$1"
+    local boost="$2"
+    local prefer_idle="$3"
+    local colocate="$4"
+    [ -d "$base" ] || return 0
+    write "$base/schedtune.boost" "$boost"
+    write "$base/schedtune.prefer_idle" "$prefer_idle"
+    write "$base/schedtune.colocate" "$colocate"
+}
+
+write_cpuctl_uclamp() {
+    local root="/dev/cpuctl"
+    [ -d "$root" ] || return 0
+    tune_uclamp_group "$root/top-app"            "10" "100" "1"
+    tune_uclamp_group "$root/foreground"         "5"  "85"  "1"
+    tune_uclamp_group "$root/rt"                 "15" "100" "1"
+    tune_uclamp_group "$root/display"            "10" "100" "1"
+    tune_uclamp_group "$root/audio-app"          "10" "90"  "1"
+    tune_uclamp_group "$root/background"         "0"  "35"  "0"
+    tune_uclamp_group "$root/system-background"  "0"  "45"  "0"
+    tune_uclamp_group "$root/nnapi-hal"          "5"  "100" "0"
+    tune_uclamp_group "$root/camera-daemon"      "10" "100" "1"
+}
+
+write_stune_legacy() {
+    local root="/dev/stune"
+    [ -d "$root" ] || return 0
+    write_stune_group "$root/top-app"            "15" "1" "1"
+    write_stune_group "$root/foreground"         "5"  "1" "0"
+    write_stune_group "$root/rt"                 "20" "1" "1"
+    write_stune_group "$root/background"         "0"  "0" "0"
+    write_stune_group "$root/system-background"  "0"  "0" "0"
+}
+
+write "/proc/sys/kernel/sched_autogroup_enabled" "0"
+write_cpuctl_uclamp
+write_stune_legacy
 
 write /proc/sys/kernel/sched_util_clamp_min 512
 write /proc/sys/kernel/sched_util_clamp_max 1024
