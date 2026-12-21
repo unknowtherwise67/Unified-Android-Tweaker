@@ -751,15 +751,18 @@ for cpuset in /dev/cpuset/*; do
     write "$target" "$CPU_RANGE"
 done
 
-tune_uclamp_group() {
+write_uclamp_group() {
     local base="$1"
     local umin="$2"
     local umax="$3"
     local lat="$4"
     [ -d "$base" ] || return 0
-    write "$base/cpu.uclamp.min" "$umin"
-    write "$base/cpu.uclamp.max" "$umax"
-    write "$base/cpu.uclamp.latency_sensitive" "$lat"
+    write_val "$base/cpu.uclamp.min" "$umin"
+    write_val "$base/cpu.uclamp.max" "$umax"
+    write_val "$base/cpu.uclamp.latency_sensitive" "$lat"
+    write_val "$base/uclamp.min" "$umin"
+    write_val "$base/uclamp.max" "$umax"
+    write_val "$base/uclamp.latency_sensitive" "$lat"
 }
 
 write_stune_group() {
@@ -768,36 +771,47 @@ write_stune_group() {
     local prefer_idle="$3"
     local colocate="$4"
     [ -d "$base" ] || return 0
-    write "$base/schedtune.boost" "$boost"
-    write "$base/schedtune.prefer_idle" "$prefer_idle"
-    write "$base/schedtune.colocate" "$colocate"
+
+    write_val "$base/schedtune.boost" "$boost"
+    write_val "$base/schedtune.prefer_idle" "$prefer_idle"
+    write_val "$base/schedtune.colocate" "$colocate"
+}
+
+get_cpuctl_root() {
+    for d in /dev/cpuctl /sys/fs/cgroup/cpuctl /sys/fs/cgroup; do
+        if [ -d "$d/top-app" ] || [ -d "$d/foreground" ]; then
+            printf '%s\n' "$d"
+            return 0
+        fi
+    done
+    return 1
 }
 
 write_cpuctl_uclamp() {
-    local root="/dev/cpuctl"
-    [ -d "$root" ] || return 0
-    tune_uclamp_group "$root/top-app"            "10" "100" "1"
-    tune_uclamp_group "$root/foreground"         "5"  "85"  "1"
-    tune_uclamp_group "$root/rt"                 "15" "100" "1"
-    tune_uclamp_group "$root/display"            "10" "100" "1"
-    tune_uclamp_group "$root/audio-app"          "10" "90"  "1"
-    tune_uclamp_group "$root/background"         "0"  "35"  "0"
-    tune_uclamp_group "$root/system-background"  "0"  "45"  "0"
-    tune_uclamp_group "$root/nnapi-hal"          "5"  "100" "0"
-    tune_uclamp_group "$root/camera-daemon"      "10" "100" "1"
+    local root
+    root="$(get_cpuctl_root)" || return 0
+    write_uclamp_group "$root/top-app"           "25" "100" "1"
+    write_uclamp_group "$root/foreground"        "15" "100" "1"
+    write_uclamp_group "$root/rt"                "35" "100" "1"
+    write_uclamp_group "$root/display"           "25" "100" "1"
+    write_uclamp_group "$root/audio-app"         "20" "100" "1"
+    write_uclamp_group "$root/background"        "0"  "70"  "0"
+    write_uclamp_group "$root/system-background" "5"  "80"  "0"
+    write_uclamp_group "$root/nnapi-hal"         "20" "100" "1"
+    write_uclamp_group "$root/camera-daemon"     "25" "100" "1"
+    write_uclamp_group "$root/dex2oat"           "10" "100" "0"
 }
 
 write_stune_legacy() {
     local root="/dev/stune"
     [ -d "$root" ] || return 0
-    write_stune_group "$root/top-app"            "15" "1" "1"
-    write_stune_group "$root/foreground"         "5"  "1" "0"
-    write_stune_group "$root/rt"                 "20" "1" "1"
-    write_stune_group "$root/background"         "0"  "0" "0"
-    write_stune_group "$root/system-background"  "0"  "0" "0"
+    write_stune_group "$root/top-app"           "30" "1" "1"
+    write_stune_group "$root/foreground"        "15" "1" "1"
+    write_stune_group "$root/rt"                "40" "1" "1"
+    write_stune_group "$root/background"        "0"  "1" "0"
+    write_stune_group "$root/system-background" "5"  "1" "0"
 }
 
-write "/proc/sys/kernel/sched_autogroup_enabled" "0"
 write_cpuctl_uclamp
 write_stune_legacy
 
