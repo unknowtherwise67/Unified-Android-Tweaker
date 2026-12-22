@@ -19,7 +19,6 @@ write() {
             current=$(printf '%s' "$raw" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
             ;;
     esac
-
     if [ "$current" = "$val" ]; then
         return 0
     fi

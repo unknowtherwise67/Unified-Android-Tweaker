@@ -1,4 +1,4 @@
-CPU_GOVERNORS="schedutil interactive ondemand sched"
+CPU_GOVERNORS="performance schedutil interactive ondemand sched"
 GPU_GOVERNORS="performance"
 IO_SCHEDULERS="none noop mq-deadline deadline kyber bfq cfq"
 UFS_GOVERNORS="performance"

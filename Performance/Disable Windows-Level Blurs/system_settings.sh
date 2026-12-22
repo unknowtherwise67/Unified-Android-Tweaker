@@ -2,7 +2,9 @@
 write() {
 	[ -n "$1" ] && [ -e "$1" ] && [ ! -d "$1" ] || return 1
 	chmod +w "$1" 2>/dev/null
-	printf '%s\n' "$2" > "$1" 2>/dev/null
+	if ! printf '%s\n' "$2" > "$1" 2>/dev/null; then
+		return 1
+	fi
 }
 
 # System Blurs Effects.
@@ -21,11 +23,11 @@ settings put global transition_animation_scale 1.0
 settings put global animator_duration_scale 1.0
 
 # System/Other Settings.
-settings put global wifi_scan_always_enabled 0
-settings put global bluetooth_scan_always_enabled 0
+settings put global wifi_scan_always_enabled 1
+settings put global bluetooth_scan_always_enabled 1
 settings put global settings_enable_monitor_phantom_procs 0
-settings put global development_settings_enabled 1
-# Keep ADB intact during script execution; disable manually afterward if desired.
+settings put global development_settings_enabled 0
+settings put global adb_enabled 0
 settings put global app_restriction_enabled 0
 settings put secure location_providers_allowed +gps,network
 settings put secure location_mode 3

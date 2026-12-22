@@ -23,8 +23,15 @@ settings put global transition_animation_scale 1.0
 settings put global animator_duration_scale 1.0
 
 # System/Other Settings.
-settings put global wifi_scan_always_enabled 0
-settings put global bluetooth_scan_always_enabled 0
+settings put global wifi_scan_always_enabled 1
+settings put global bluetooth_scan_always_enabled 1
+settings put global settings_enable_monitor_phantom_procs 0
+settings put global development_settings_enabled 0
+settings put global adb_enabled 0
+settings put global app_restriction_enabled 0
+settings put secure location_providers_allowed +gps,network
+settings put secure location_mode 3
+settings put secure location_network_based_enabled 1
 settings put global low_power 0
 settings put global low_power_sticky 0
 settings put secure adaptive_battery_management_enabled 1
