@@ -1,21 +1,29 @@
 CPU_GOVERNORS=""
 GPU_GOVERNORS=""
 IO_SCHEDULERS="none noop mq-deadline deadline kyber bfq cfq"
-UFS_GOVERNORS="performance"
-NAND_GOVERNORS="performance"
-STORAGE_GOVERNORS="performance"
+UFS_GOVERNORS=""
+NAND_GOVERNORS=""
+STORAGE_GOVERNORS=""
 
 # Write to OS System/Device and Hardware Files.
 write() {
     node="$1"
     val="$2"
     [ -e "$node" ] && [ -w "$node" ] || return 1
+    raw=$(cat "$node" 2>/dev/null)
+    case "$raw" in
+        *\[*\]*)
+            current=$(printf '%s' "$raw" | sed -n 's/.*\[\([^]]*\)\].*/\1/p' | head -n 1)
+            ;;
+        *)
+            current=$(printf '%s' "$raw" | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
+            ;;
+    esac
 
-    current=$(cat "$node" 2>/dev/null | tr -d '[]' | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')
     if [ "$current" = "$val" ]; then
         return 0
     fi
-    echo "$val" > "$node" 2>/dev/null
+    printf '%s\n' "$val" > "$node" 2>/dev/null
 }
 
 is_io_exclusion() {
@@ -51,12 +59,21 @@ set_governor() {
     gov_node="$2"
     avail_node="$3"
     [ -f "$gov_node" ] || return 0
+    [ -n "$candidates" ] || return 0
+
     if [ -z "$avail_node" ]; then
         avail_node="$(dirname "$gov_node")/available_governors"
     fi
-    [ -f "$avail_node" ] || return 0
-    avail_val=$(cat "$avail_node" 2>/dev/null)
-    chosen=$(get_available "$candidates" "$avail_val")
+
+    if [ -f "$avail_node" ]; then
+        avail_val=$(cat "$avail_node" 2>/dev/null)
+        chosen=$(get_available "$candidates" "$avail_val")
+    else
+        # Fallback: try the first candidate when no available_governors node exists
+        set -- $candidates
+        chosen="$1"
+    fi
+
     [ -n "$chosen" ] && write "$gov_node" "$chosen"
 }
 
@@ -126,7 +143,7 @@ if [ -n "$NAND_GOVERNORS" ]; then
         /sys/class/devfreq/*nand*/governor \
         /sys/class/devfreq/*mtd*/governor \
         /sys/devices/platform/*nand*/devfreq/governor \
-        /sys/devices/platform/*nand*/governor \
+        /sys/devices/platform/*nand*/*/devfreq/governor \
         /sys/class/mtd/mtd[0-9]*/governor
     do
         [ -f "$p" ] || continue

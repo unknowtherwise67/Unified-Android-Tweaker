@@ -120,7 +120,6 @@ set_prop() {
             ro.*|vendor.*) resetprop -n "$prop" "$val" ;;
             *) resetprop "$prop" "$val" ;;
         esac
-        log_msg "set $prop -> $val"
     fi
 }
 
@@ -128,7 +127,6 @@ delete_prop() {
     local prop="$1"
     if [ -n "$(resetprop "$prop" 2>/dev/null)" ]; then
         resetprop --delete "$prop"
-        log_msg "deleted $prop"
     fi
 }
 
@@ -136,7 +134,6 @@ clear_prop() {
     local prop="$1"
     if [ -n "$(getprop "$prop" 2>/dev/null)" ]; then
         resetprop -n -p "$prop" ""
-        log_msg "cleared $prop"
     fi
 }
 
