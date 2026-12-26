@@ -52,11 +52,11 @@ write /proc/sys/fs/file-max 2097152
 write /proc/sys/dev/tty/ldisc_autoload 0
 write /sys/module/pm2/parameters/idle_sleep_mode N
 write /sys/module/exynos_acme/parameters/enable_suspend_freqs N
-write /sys/module/lpm_levels/parameters/secapp_sleep_disabled N
-write /sys/module/lpm_levels/parameters/system_sleep_disabled N
-write /sys/module/lpm_levels/parameters/cpu_sleep_disabled N
-write /sys/module/lpm_levels/parameters/sleep_disabled N
-write /sys/module/qcom_lpm/parameters/sleep_disabled N
+write /sys/module/lpm_levels/parameters/secapp_sleep_disabled Y
+write /sys/module/lpm_levels/parameters/system_sleep_disabled Y
+write /sys/module/lpm_levels/parameters/cpu_sleep_disabled Y
+write /sys/module/lpm_levels/parameters/sleep_disabled Y
+write /sys/module/qcom_lpm/parameters/sleep_disabled Y
 write /sys/module/lpm_levels/parameters/lpm_prediction 0
 write /proc/cpufreq/cpufreq_power_mode 3
 write /sys/devices/system/cpu/sched/hint_enable 1
@@ -398,15 +398,6 @@ for sf in /sys/kernel/debug/sched_features /sys/kernel/sched_features; do
 done
 
 # Memory
-# Write to OS System/Device and Hardware Files.
-write() {
-	[ -n "$1" ] && [ -e "$1" ] && [ ! -d "$1" ] || return 1
-	chmod +w "$1" 2>/dev/null
-	if ! printf '%s\n' "$2" > "$1" 2>/dev/null; then
-		return 1
-	fi
-}
-
 KVER=$(uname -r 2>/dev/null)
 K_MAJ=$(printf '%s' "$KVER" | cut -d. -f1 | tr -cd '0-9')
 K_MIN=$(printf '%s' "$KVER" | cut -d. -f2 | tr -cd '0-9')
@@ -619,11 +610,11 @@ if [ -r "$POLICY_STATUS" ]; then
 fi
 if [ -w "$POLICY_STATUS" ] && [ -n "$policy" ]; then
 	for idx in $policy; do
-		echo "$idx 1" > "$POLICY_STATUS" 2>/dev/null || true
+		echo "$idx 0" > "$POLICY_STATUS" 2>/dev/null || true
 	done
 fi
 if [ -e "$PPM_ENABLED" ] && [ -w "$PPM_ENABLED" ]; then
-	echo "1" > "$PPM_ENABLED" 2>/dev/null || echo "enable" > "$PPM_ENABLED" 2>/dev/null || true
+	echo "0" > "$PPM_ENABLED" 2>/dev/null || echo "enable" > "$PPM_ENABLED" 2>/dev/null || true
 fi
 
 # Schedulers
