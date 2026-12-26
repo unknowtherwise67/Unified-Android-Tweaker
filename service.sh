@@ -98,14 +98,12 @@ fi
 [ -f "$MODPATH/system_settings.sh" ] && sh "$MODPATH/system_settings.sh"
 [ -f "$MODPATH/system_governors.sh" ] && sh "$MODPATH/system_governors.sh"
 [ -f "$MODPATH/system_kernel.sh" ] && sh "$MODPATH/system_kernel.sh"
-[ -f "$MODPATH/system_cpu_idle_states.sh" ] && sh "$MODPATH/system_cpu_idle_states.sh"
 [ -f "$MODPATH/system_memory_bus_bandwidth.sh" ] && sh "$MODPATH/system_memory_bus_bandwidth.sh"
 [ -f "$MODPATH/system_cpu_gpu_power.sh" ] && sh "$MODPATH/system_cpu_gpu_power.sh"
 
 [ -f "$MODPATH/system_settings.sh" ] && sh "$MODPATH/system_settings.sh"
 [ -f "$MODPATH/system_governors.sh" ] && sh "$MODPATH/system_governors.sh"
 [ -f "$MODPATH/system_kernel.sh" ] && sh "$MODPATH/system_kernel.sh"
-[ -f "$MODPATH/system_cpu_idle_states.sh" ] && sh "$MODPATH/system_cpu_idle_states.sh"
 [ -f "$MODPATH/system_memory_bus_bandwidth.sh" ] && sh "$MODPATH/system_memory_bus_bandwidth.sh"
 [ -f "$MODPATH/system_cpu_gpu_power.sh" ] && sh "$MODPATH/system_cpu_gpu_power.sh"
 
