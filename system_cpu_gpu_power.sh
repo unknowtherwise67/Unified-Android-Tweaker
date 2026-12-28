@@ -50,7 +50,36 @@ write /sys/class/kgsl/kgsl-3d0/devfreq/min_freq
 write /sys/class/kgsl/kgsl-3d0/devfreq/max_freq 
 
 # MEDIATEK GPU Clocks and Frequencies
-write /proc/gpufreq/gpufreq_opp_freq 
+OPP_DUMP="/proc/gpufreq/gpufreq_opp_dump"
+OPP_FREQ="/proc/gpufreq/gpufreq_opp_freq"
+GED_UPBOUND="/sys/kernel/debug/ged/hal/custom_upbound_gpu_freq"
+if [ -r "$OPP_DUMP" ] && [ -w "$OPP_FREQ" ]; then
+    MAX_FREQ=0
+    while IFS= read -r line; do
+        case "$line" in
+            *freq*)
+                val="${line#*freq}"
+                val="${val#*=}"
+                val="${val%%,*}"
+                val="${val#"${val%%[![:space:]]*}"}"
+                val="${val%%[[:space:]]*}"
+                case "$val" in
+                    ''|*[!0-9]*) ;;
+                    *) [ "$val" -gt "$MAX_FREQ" ] && MAX_FREQ="$val" ;;
+                esac
+                ;;
+        esac
+    done < "$OPP_DUMP"
+    if [ "$MAX_FREQ" -gt 0 ]; then
+        echo "$MAX_FREQ" > "$OPP_FREQ" 2>/dev/null
+        [ -w "$GED_UPBOUND" ] && echo "$MAX_FREQ" > "$GED_UPBOUND" 2>/dev/null
+    fi
+    exit 0
+fi
+OPP_V2="/proc/gpufreqv2/fix_target_opp_index"
+if [ -w "$OPP_V2" ]; then
+    echo 0 > "$OPP_V2" 2>/dev/null
+fi
 
 # ARM MALI GPU Clocks and Frequencies
 write /sys/devices/platform/11800000.mali/devfreq/devfreq0/min_freq 
