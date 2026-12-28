@@ -1,9 +1,9 @@
-CPU_GOVERNORS="performance"
-GPU_GOVERNORS="performance"
+CPU_GOVERNORS=""
+GPU_GOVERNORS=""
 IO_SCHEDULERS="none noop mq-deadline deadline kyber bfq cfq"
-UFS_GOVERNORS="performance"
-NAND_GOVERNORS="performance"
-STORAGE_GOVERNORS="performance"
+UFS_GOVERNORS=""
+NAND_GOVERNORS=""
+STORAGE_GOVERNORS=""
 
 # Write to OS System/Device and Hardware Files.
 write() {
