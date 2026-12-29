@@ -8,7 +8,7 @@ write() {
 	fi
 }
 
-# Logic/Path
+# Variables
 KVER=$(uname -r 2>/dev/null)
 K_MAJ=$(printf '%s' "$KVER" | cut -d. -f1 | tr -cd '0-9')
 K_MIN=$(printf '%s' "$KVER" | cut -d. -f2 | tr -cd '0-9')
@@ -208,6 +208,7 @@ if [ -e "$PPM_ENABLED" ] && [ -w "$PPM_ENABLED" ]; then
 fi
 
 # Schedulers
+# Schedulers
 for sched in /proc/sys/kernel /sys/kernel/debug/sched
 do
 	write "$sched/sched_schedstats" 0
@@ -218,12 +219,12 @@ do
 	write "$sched/sched_util_clamp_max" 1024
 	write "$sched/sched_util_clamp_min" 512
 	write "$sched/sched_util_clamp_min_rt_default" 512
-	write "$sched/sched_cfs_boost" 15
-	write "$sched/schedtune.boost" 15
+	write "$sched/sched_cfs_boost" 25
+	write "$sched/schedtune.boost" 25
 	write "$sched/sched_stune_task_threshold" 10
-	write "$sched/sched_min_task_util_for_boost" 25
-	write "$sched/sched_min_task_util_for_boost_colocation" 20
-	write "$sched/sched_min_task_util_for_colocation" 20
+	write "$sched/sched_min_task_util_for_boost" 15
+	write "$sched/sched_min_task_util_for_boost_colocation" 15
+	write "$sched/sched_min_task_util_for_colocation" 15
 	write "$sched/sched_initial_task_util" 512
 	write "$sched/sched_assist_enabled" 1
 	write "$sched/sched_assist_ux_uclamp_max_enable" 1
@@ -255,24 +256,24 @@ do
 	write "$sched/sched_deadline_period_max_us" 4194304
 	write "$sched/sched_deadline_period_min_us" 100
 	write "$sched/sched_rt_period_us" 1000000
-	write "$sched/sched_rt_runtime_us" 950000
+	write "$sched/sched_rt_runtime_us" 980000
 	write "$sched/sched_rr_timeslice_us" 15000
 	write "$sched/sched_rr_timeslice_ms" 15
 	write "$sched/sched_nr_migrate" 32
-	write "$sched/sched_spill_load" 75
+	write "$sched/sched_spill_load" 60
 	write "$sched/sched_spill_nr_run" 2
 	write "$sched/sched_asym_cap_sibling_freq_match_pct" 75
 	write "$sched/sched_upmigrate" 65
-	write "$sched/sched_downmigrate" 45
-	write "$sched/sched_group_upmigrate" 75
-	write "$sched/sched_group_downmigrate" 55
-	write "$sched/sched_grp_upmigrate" 75
-	write "$sched/sched_grp_downmigrate" 55
-	write "$sched/sched_walt_init_task_load_pct" 45
-	write "$sched/sched_init_task_load" 45
+	write "$sched/sched_downmigrate" 35
+	write "$sched/sched_group_upmigrate" 65
+	write "$sched/sched_group_downmigrate" 35
+	write "$sched/sched_grp_upmigrate" 65
+	write "$sched/sched_grp_downmigrate" 35
+	write "$sched/sched_walt_init_task_load_pct" 55
+	write "$sched/sched_init_task_load" 55
 	write "$sched/sched_many_wakeup_threshold" 16
 	write "$sched/sched_walt_cpu_high_irqload" 25
-	write "$sched/sched_big_waker_task_load" 20
+	write "$sched/sched_big_waker_task_load" 15
 	write "$sched/sched_small_wakee_task_load" 10
 	write "$sched/sched_restrict_cluster_spill" 0
 	write "$sched/sched_force_lb_enable" 1
@@ -330,16 +331,18 @@ do
 	write "$sched_walt/sched_bug_on_rt_throttle" 0
 	write "$sched_walt/sched_busy_hyst_ns" 35000000
 	write "$sched_walt/sched_conservative_pl" 0
-	write "$sched_walt/sched_downmigrate" "45 55"
+	write "$sched_walt/sched_group_upmigrate" 65
+	write "$sched_walt/sched_group_downmigrate" 35
+	write "$sched_walt/sched_upmigrate" "55 75"
+	write "$sched_walt/sched_downmigrate" "35 45"
 	write "$sched_walt/sched_enable_tp" 0
 	write "$sched_walt/sched_force_lb_enable" 1
 	write "$sched_walt/sched_group_id" "1 4"
-	write "$sched_walt/sched_group_upmigrate" "65 75"
 	write "$sched_walt/sched_hyst_min_coloc_ns" 1000000
-	write "$sched_walt/sched_init_task_load" "45 45"
+	write "$sched_walt/sched_init_task_load" "1 75"
 	write "$sched_walt/sched_low_latency" "1 1"
-	write "$sched_walt/sched_min_task_util_for_boost" 25
-	write "$sched_walt/sched_min_task_util_for_colocation" 20
+	write "$sched_walt/sched_min_task_util_for_boost" 15
+	write "$sched_walt/sched_min_task_util_for_colocation" 15
 	write "$sched_walt/sched_min_task_util_for_uclamp" 10
 	write "$sched_walt/sched_per_task_boost" "1 1"
 	write "$sched_walt/sched_per_task_boost_period_ms" "1 1"
@@ -351,24 +354,23 @@ do
 	write "$sched_walt/sched_sync_hint_enable" 1
 	write "$sched_walt/sched_task_read_pid" 0
 	write "$sched_walt/sched_task_unfilter_period" 100000000
-	write "$sched_walt/sched_upmigrate" 65
 	write "$sched_walt/sched_user_hint" 1
 	write "$sched_walt/sched_wake_up_idle" "1 1"
 	write "$sched_walt/sched_walt_rotate_big_tasks" 1
 	write "$sched_walt/sched_window_stats_policy" 2
 	write "$sched_walt/walt_low_latency_task_threshold" 10
 	write "$sched_walt/walt_rtg_cfs_boost_prio" 100
+	write "$sched_walt/walt_low_latency_task_threshold" 0
 	write "$sched_walt/sched_coloc_busy_hyst_max_ms" 35
 	write "$sched_walt/sched_coloc_downmigrate_ns" 5000000
-	write "$sched_walt/sched_group_downmigrate" 55
 	write "$sched_walt/sched_many_wakeup_threshold" 16
-	write "$sched_walt/input_boost/input_boost_ms" 250
+	write "$sched_walt/input_boost/input_boost_ms" 400
 	write "$sched_walt/input_boost/sched_boost_on_input" 1
 	write "$sched_walt/input_boost/input_boost_freq" "10000 10000 10000 10000 10000 10000 10000 10000 10000 10000 10000"
 	write "$sched_walt/sched_coloc_busy_hyst_cpu_busy_pct" "75 75 75 75 75 75 75 75 75 75 75 75"
 	write "$sched_walt/sched_coloc_busy_hyst_cpu_ns" "35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000"
 	write "$sched_walt/sched_util_busy_hyst_cpu_ns" "35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000"
-	write "$sched_walt/sched_util_busy_hyst_cpu_util" "20 20 20 20 20 20 20 20 20 20 20 20"
+	write "$sched_walt/sched_util_busy_hyst_cpu_util" "15 15 15 15 15 15 15 15 15 15 15 15"
 	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "3"
 	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "15"
 	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "63"
@@ -439,7 +441,7 @@ do
 	write "$cus_dir/sched_assist_ux_uclamp_max_enable" 1
 	write "$cus_dir/ux_enable" 1
 	write "$cus_dir/up_threshold" 65
-	write "$cus_dir/down_threshold" 45
+	write "$cus_dir/down_threshold" 35
 	write "$cus_dir/enabled" 1
 done
 
@@ -479,6 +481,9 @@ do
 	write "$sf" NO_SIS_AVG_CPU
 	write "$sf" ASYM_FIT
 	write "$sf" ASYM_RELIEF
+	write "$sf" NO_GENTLE_FAIR_SLEEPERS
+	write "$sf" NEXT_BUDDY
+	write "$sf" EEVDF
 	if [ "$K_NUM" -ge 600 ]; then
 		write "$sf" RUN_TO_PARITY
 		write "$sf" EEVDF
@@ -854,6 +859,105 @@ do
 	write "$core_ctl/busy_down_thres" 0
 done
 
+for pwrlevel in /sys/class/kgsl/kgsl-3d0/min_pwrlevel /sys/class/kgsl/kgsl-3d0/default_pwrlevel
+do
+    write "$pwrlevel" 1
+    write "$pwrlevel" 2
+    write "$pwrlevel" 3
+    write "$pwrlevel" 4
+    write "$pwrlevel" 5
+    write "$pwrlevel" 6
+    write "$pwrlevel" 7
+    write "$pwrlevel" 8
+    write "$pwrlevel" 9
+    write "$pwrlevel" 10
+    write "$pwrlevel" 11
+    write "$pwrlevel" 12
+    write "$pwrlevel" 13
+    write "$pwrlevel" 14
+    write "$pwrlevel" 15
+    write "$pwrlevel" 16
+    write "$pwrlevel" 17
+    write "$pwrlevel" 18
+    write "$pwrlevel" 19
+    write "$pwrlevel" 20
+    write "$pwrlevel" 21
+    write "$pwrlevel" 22
+    write "$pwrlevel" 23
+    write "$pwrlevel" 24
+    write "$pwrlevel" 25
+    write "$pwrlevel" 26
+    write "$pwrlevel" 27
+    write "$pwrlevel" 28
+    write "$pwrlevel" 29
+    write "$pwrlevel" 30
+done
+
+for input_boost_freq in /sys/module/cpu_boost/parameters/input_boost_freq *:
+do
+    write "$input_boost_freq" 1000
+done
+
+write /sys/module/cpu_boost/parameters/input_boost_ms 80
+write /sys/module/cpu_boost/parameters/sched_boost_on_input 1
+write /sys/module/cpu_boost/parameters/dynamic_stune_boost 20
+
+for core_ctl in /sys/*/system/cpu/*/core_ctl/
+do
+	write "$core_ctl/max_cpus" 1
+	write "$core_ctl/max_cpus" 2
+	write "$core_ctl/max_cpus" 3
+	write "$core_ctl/max_cpus" 4
+	write "$core_ctl/min_cpus" 1
+	write "$core_ctl/min_cpus" 2
+	write "$core_ctl/min_cpus" 3
+	write "$core_ctl/min_cpus" 4
+	write "$core_ctl/task_thres" 1
+	write "$core_ctl/task_thres" 2
+	write "$core_ctl/task_thres" 3
+	write "$core_ctl/task_thres" 4
+	write "$core_ctl/offline_delay_ms" 500
+	write "$core_ctl/busy_up_thres" 0
+	write "$core_ctl/busy_down_thres" 0
+	write "$core_ctl/nv_prev_assist_thres" 0
+done
+
+for stune in /dev/stune/* /dev/cpuctl/*
+do
+    write "$stune/schedtune.boost" 15
+    write "$stune/sched_cfs_boost" 15
+    write "$stune/schedtune.colocate" 1
+    write "$stune/schedtune.sched_boost_enabled" 1
+    write "$stune/schedtune.prefer_high_cap" 1
+    write "$stune/schedtune.prefer_idle" 1
+    write "$stune/cpu.uclamp.latency_sensitive" 1
+    write "$stune/schedtune.sched_boost_no_override" 1
+    write "$stune/cgroup.sane_behavior" 0
+	write "$stune/cgroup.clone_children" 0
+	write "$stune/cpu.uclamp.min" 15
+	write "$stune/cpu_uclamp_min" 15
+	write "$stune/cpu.cpucapacity_min" 15
+    write "$stune/schedtune.capacity.min" 15
+    write "$stune/schedtune.cpucapacity.min" 15
+    write "$stune/cpu_uclamp.min.effective" 15
+	write "$stune/schedtune.capacity_min" 15
+    write "$stune/schedtune.cpucapacity_min" 15
+	write "$stune/cpu_uclamp_min.effective" 15
+	write "$stune/schedtune.uclamp.min.effective" 15
+    write "$stune/schedtune.uclamp.min_effective" 15
+	write "$stune/cpu.uclamp" 100
+	write "$stune/cpu.uclamp_max" 100
+	write "$stune/cpu.uclamp.max" 100
+    write "$stune/cpu.uclamp.max.effective" 100
+    write "$stune/cpu.uclamp.max.effective" 100
+    write "$stune/cpu.uclamp_max_effective" 100
+	write "$stune/cpu.shares" 1024
+done
+
+write /proc/sys/kernel/sched_util_clamp_min 512
+write /proc/sys/kernel/sched_util_clamp_max 1024
+write /proc/sys/kernel/sched_util_clamp_min_rt_default 512
+
 get_cpu_range() {
 	local range=""
 	for node in /sys/devices/system/cpu/present \
@@ -884,7 +988,7 @@ if [ -r /dev/cpuset/cpus ]; then
 	[ -n "$ROOT_CPUS" ] && CPU_RANGE="$ROOT_CPUS"
 fi
 
-for cpuset in /dev/cpuset/top-app /dev/cpuset/foreground /dev/cpuset/rt /dev/cpuset/display /dev/cpuset/audio-app; do
+for cpuset in /dev/cpuset/*; do
 	[ -d "$cpuset" ] || continue
 	target="$cpuset/cpus"
 	[ -w "$target" ] || continue
@@ -892,73 +996,6 @@ for cpuset in /dev/cpuset/top-app /dev/cpuset/foreground /dev/cpuset/rt /dev/cpu
 	[ "$current" = "$CPU_RANGE" ] && continue
 	write "$target" "$CPU_RANGE"
 done
-
-write_uclamp_group() {
-	local base="$1"
-	local umin="$2"
-	local umax="$3"
-	local lat="$4"
-	[ -d "$base" ] || return 0
-	write "$base/cpu.uclamp.min" "$umin"
-	write "$base/cpu.uclamp.max" "$umax"
-	write "$base/cpu.uclamp.latency_sensitive" "$lat"
-	write "$base/uclamp.min" "$umin"
-	write "$base/uclamp.max" "$umax"
-	write "$base/uclamp.latency_sensitive" "$lat"
-}
-
-write_stune_group() {
-	local base="$1"
-	local boost="$2"
-	local prefer_idle="$3"
-	local colocate="$4"
-	[ -d "$base" ] || return 0
-	write "$base/schedtune.boost" "$boost"
-	write "$base/schedtune.prefer_idle" "$prefer_idle"
-	write "$base/schedtune.colocate" "$colocate"
-}
-
-get_cpuctl_root() {
-	for d in /dev/cpuctl /sys/fs/cgroup/cpuctl /sys/fs/cgroup; do
-		if [ -d "$d/top-app" ] || [ -d "$d/foreground" ]; then
-			printf '%s\n' "$d"
-			return 0
-		fi
-	done
-	return 1
-}
-
-write_cpuctl_uclamp() {
-	local root
-	root="$(get_cpuctl_root)" || return 0
-	write_uclamp_group "$root/top-app"           "25" "100" "1"
-	write_uclamp_group "$root/foreground"        "15" "100" "1"
-	write_uclamp_group "$root/rt"                "35" "100" "1"
-	write_uclamp_group "$root/display"           "25" "100" "1"
-	write_uclamp_group "$root/audio-app"         "20" "100" "1"
-	write_uclamp_group "$root/background"        "0"  "70"  "0"
-	write_uclamp_group "$root/system-background" "5"  "80"  "0"
-	write_uclamp_group "$root/nnapi-hal"         "20" "100" "1"
-	write_uclamp_group "$root/camera-daemon"     "25" "100" "1"
-	write_uclamp_group "$root/dex2oat"           "10" "100" "0"
-}
-
-write_stune_legacy() {
-	local root="/dev/stune"
-	[ -d "$root" ] || return 0
-	write_stune_group "$root/top-app"           "30" "1" "1"
-	write_stune_group "$root/foreground"        "15" "1" "1"
-	write_stune_group "$root/rt"                "40" "1" "1"
-	write_stune_group "$root/background"        "0"  "1" "0"
-	write_stune_group "$root/system-background" "5"  "1" "0"
-}
-
-write_cpuctl_uclamp
-write_stune_legacy
-
-write /proc/sys/kernel/sched_util_clamp_min 256
-write /proc/sys/kernel/sched_util_clamp_max 1024
-write /proc/sys/kernel/sched_util_clamp_min_rt_default 256
 
 for governor in /sys/*/system/cpu/*/cpufreq/* /sys/*/system/cpu/cpufreq/* /sys/*/system/cpu/cpufreq/policy*/*
 do
