@@ -208,8 +208,8 @@ if [ -e "$PPM_ENABLED" ] && [ -w "$PPM_ENABLED" ]; then
 fi
 
 # Schedulers
-for sched in /proc/sys/kernel /sys/kernel/debug/sched; do
-	[ -d "$sched" ] || continue
+for sched in /proc/sys/kernel /sys/kernel/debug/sched
+do
 	write "$sched/sched_schedstats" 0
 	write "$sched/perf_event_paranoid" 0
 	write "$sched/perf_cpu_time_max_percent" 1
@@ -289,6 +289,18 @@ for sched in /proc/sys/kernel /sys/kernel/debug/sched; do
 	write "$sched/sched_freq_inc_notify" 1
 	write "$sched/sched_pred_alert_freq" 0
 	write "$sched/sched_cstate_aware" 1
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "3"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "15"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "63"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "255"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "1023"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "4095"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "16383"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "65535"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "1048575"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "16777215"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "268435455"
+	write "$sched/sched_coloc_busy_hysteresis_enable_cpus" "4294967295"
 	if [ "$K_NUM" -ge 606 ]; then
 		write "$sched/base_slice_ns" 1200000
 		write "$sched/sched_base_slice_ns" 1200000
@@ -305,59 +317,109 @@ for sched in /proc/sys/kernel /sys/kernel/debug/sched; do
 	fi
 done
 
-[ "$K_NUM" -ge 612 ] && w /sys/kernel/sched_proxy_exec/enable 1
+if [ "$K_NUM" -ge 612 ]; then
+	write '/sys/kernel/sched_proxy_exec/enable' 1
+fi
 
-for walt_dir in /proc/sys/walt /sys/module/walt/parameters /sys/kernel/walt; do
-	[ -d "$walt_dir" ] || continue
-	write "$walt_dir/sched_upmigrate" "65 75"
-	write "$walt_dir/sched_downmigrate" "45 55"
-	write "$walt_dir/sched_group_upmigrate" 75
-	write "$walt_dir/sched_group_downmigrate" 55
-	write "$walt_dir/sched_walt_init_task_load_pct" "1 1"
-	write "$walt_dir/sched_init_task_load" 45
-	write "$walt_dir/sched_initial_task_util" 512
-	write "$walt_dir/sched_ravg_window_nr_ticks" 1
-	write "$walt_dir/sched_ravg_hist_size" 5
-	write "$walt_dir/sched_window_stats_policy" 2
-	write "$walt_dir/sched_task_unfilter_period" 100000000
-	write "$walt_dir/sched_boost" 1
-	write "$walt_dir/sched_boost_on_input" 1
-	write "$walt_dir/sched_min_task_util_for_boost" 25
-	write "$walt_dir/sched_min_task_util_for_colocation" 20
-	write "$walt_dir/sched_min_task_util_for_uclamp" 0
-	write "$walt_dir/sched_coloc_busy_hyst_ns" 35000000
-	write "$walt_dir/sched_coloc_downmigrate_ns" 35000000
-	write "$walt_dir/sched_coloc_busy_hyst_max_ms" 35
-	write "$walt_dir/sched_coloc_busy_hyst_enable_cpus_pct" 100
-	write "$walt_dir/sched_busy_hyst_ns" 35000000
-	write "$walt_dir/sched_busy_hyst_min_coloc_ns" 500000
-	write "$walt_dir/sched_asymcap_boost" 1
-	write "$walt_dir/sched_asym_cap_sibling_freq_match_pct" 75
-	write "$walt_dir/sched_pipeline" "1 4"
-	write "$walt_dir/sched_walt_rotate_big_tasks" 1
-	write "$walt_dir/sched_big_task_rotation" 1
-	write "$walt_dir/sched_conservative_pl" 0
-	write "$walt_dir/sched_many_wakeup_threshold" 16
-	write "$walt_dir/sched_wake_to_idle" 1
-	write "$walt_dir/sched_wakeup_idle" "1 1"
-	write "$walt_dir/sched_sync_hint_enable" 1
-	write "$walt_dir/sched_user_hint" 1
-	write "$walt_dir/sched_skip_newly_idle_lb" 0
-	write "$walt_dir/sched_suppress_region2" 0
-	write "$walt_dir/sched_enable_tp" 0
-	write "$walt_dir/sched_low_latency" "1 1"
-	write "$walt_dir/walt_low_latency_task_threshold" 1
-	write "$walt_dir/walt_rtg_cfs_boost_prio" 100
-	write "$walt_dir/sched_per_task_boost" "1 1"
-	write "$walt_dir/sched_per_task_boost_period_ms" "1 1"
-	write "$walt_dir/sched_ed_boost" 1
-	write "$walt_dir/sched_fmax_cap" 0
-	write "$walt_dir/sched_freq_reporting_policy" 1
-	write "$walt_dir/sched_rt_boost_enable" 1
-	write "$walt_dir/sched_force_lb_enable" 1
-	write "$walt_dir/sched_prefer_spread" 0
-	write "$walt_dir/sched_restrict_cluster_spill" 0
-	[ "$K_NUM" -ge 600 ] && write "$walt_dir/sched_xr_enable" 1
+for sched_walt in /proc/sys/walt /sys/module/walt/parameters /sys/kernel/walt
+do
+	write "$sched_walt/panic_on_walt_bug" 0
+	write "$sched_walt/sched_asym_cap_sibling_freq_match_pct" 75
+	write "$sched_walt/sched_asymcap_boost" 1
+	write "$sched_walt/sched_boost" 1
+	write "$sched_walt/sched_bug_on_rt_throttle" 0
+	write "$sched_walt/sched_busy_hyst_ns" 35000000
+	write "$sched_walt/sched_conservative_pl" 0
+	write "$sched_walt/sched_downmigrate" "45 55"
+	write "$sched_walt/sched_enable_tp" 0
+	write "$sched_walt/sched_force_lb_enable" 1
+	write "$sched_walt/sched_group_id" "1 4"
+	write "$sched_walt/sched_group_upmigrate" "65 75"
+	write "$sched_walt/sched_hyst_min_coloc_ns" 1000000
+	write "$sched_walt/sched_init_task_load" "45 45"
+	write "$sched_walt/sched_low_latency" "1 1"
+	write "$sched_walt/sched_min_task_util_for_boost" 25
+	write "$sched_walt/sched_min_task_util_for_colocation" 20
+	write "$sched_walt/sched_min_task_util_for_uclamp" 10
+	write "$sched_walt/sched_per_task_boost" "1 1"
+	write "$sched_walt/sched_per_task_boost_period_ms" "1 1"
+	write "$sched_walt/sched_pipeline" "1 4"
+	write "$sched_walt/sched_ravg_window_nr_ticks" 1
+	write "$sched_walt/sched_sibling_cluster" "-1 -1 -1 -1"
+	write "$sched_walt/sched_skip_sp_newly_idle_lb" 0
+	write "$sched_walt/sched_suppress_region2" 0
+	write "$sched_walt/sched_sync_hint_enable" 1
+	write "$sched_walt/sched_task_read_pid" 0
+	write "$sched_walt/sched_task_unfilter_period" 100000000
+	write "$sched_walt/sched_upmigrate" 65
+	write "$sched_walt/sched_user_hint" 1
+	write "$sched_walt/sched_wake_up_idle" "1 1"
+	write "$sched_walt/sched_walt_rotate_big_tasks" 1
+	write "$sched_walt/sched_window_stats_policy" 2
+	write "$sched_walt/walt_low_latency_task_threshold" 10
+	write "$sched_walt/walt_rtg_cfs_boost_prio" 100
+	write "$sched_walt/sched_coloc_busy_hyst_max_ms" 35
+	write "$sched_walt/sched_coloc_downmigrate_ns" 5000000
+	write "$sched_walt/sched_group_downmigrate" 55
+	write "$sched_walt/sched_many_wakeup_threshold" 16
+	write "$sched_walt/input_boost/input_boost_ms" 250
+	write "$sched_walt/input_boost/sched_boost_on_input" 1
+	write "$sched_walt/input_boost/input_boost_freq" "10000 10000 10000 10000 10000 10000 10000 10000 10000 10000 10000"
+	write "$sched_walt/sched_coloc_busy_hyst_cpu_busy_pct" "75 75 75 75 75 75 75 75 75 75 75 75"
+	write "$sched_walt/sched_coloc_busy_hyst_cpu_ns" "35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000"
+	write "$sched_walt/sched_util_busy_hyst_cpu_ns" "35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000 35000000"
+	write "$sched_walt/sched_util_busy_hyst_cpu_util" "20 20 20 20 20 20 20 20 20 20 20 20"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "3"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "15"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "63"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "255"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "1023"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "4095"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "16383"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "65535"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "1048575"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "16777215"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "268435455"
+	write "$sched_walt/sched_util_busy_hysteresis_enable_cpus" "4294967295"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "3"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "15"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "63"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "255"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "1023"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "4095"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "16383"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "65535"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "1048575"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "16777215"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "268435455"
+	write "$sched_walt/sched_busy_hysteresis_enable_cpus" "4294967295"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "3"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "15"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "63"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "255"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "1023"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "4095"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "16383"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "65535"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "1048575"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "16777215"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "268435455"
+	write "$sched_walt/sched_coloc_busy_hysteresis_enable_cpus" "4294967295"
+	write "$sched_walt/sched_lib_mask_force" "3"
+	write "$sched_walt/sched_lib_mask_force" "15"
+	write "$sched_walt/sched_lib_mask_force" "63"
+	write "$sched_walt/sched_lib_mask_force" "255"
+	write "$sched_walt/sched_lib_mask_force" "1023"
+	write "$sched_walt/sched_lib_mask_force" "4095"
+	write "$sched_walt/sched_lib_mask_force" "16383"
+	write "$sched_walt/sched_lib_mask_force" "65535"
+	write "$sched_walt/sched_lib_mask_force" "1048575"
+	write "$sched_walt/sched_lib_mask_force" "16777215"
+	write "$sched_walt/sched_lib_mask_force" "268435455"
+	write "$sched_walt/sched_lib_mask_force" "4294967295"
+	if [ "$K_NUM" -ge 600 ]; then
+		write "$sched_walt/sched_xr_enable" 1
+	fi
 done
 
 for cus_dir in \
@@ -370,7 +432,8 @@ for cus_dir in \
 	/sys/kernel/ems/ontime \
 	/sys/kernel/ems/frt \
 	/sys/kernel/ems/emstune \
-	/sys/kernel/hmp; do
+	/sys/kernel/hmp
+do
 	[ -d "$cus_dir" ] || continue
 	write "$cus_dir/sched_assist_enabled" 1
 	write "$cus_dir/sched_assist_ux_uclamp_max_enable" 1
@@ -380,8 +443,8 @@ for cus_dir in \
 	write "$cus_dir/enabled" 1
 done
 
-for sf in /sys/kernel/debug/sched_features /sys/kernel/sched_features; do
-	[ -w "$sf" ] || continue
+for sf in /sys/kernel/debug/sched_features /sys/kernel/sched_features
+do
 	write "$sf" NO_GENTLE_FAIR_SLEEPERS
 	write "$sf" NEXT_BUDDY
 	write "$sf" NO_LAST_BUDDY
@@ -766,6 +829,11 @@ done
 write /sys/module/cpu_boost/parameters/input_boost_ms 80
 write /sys/module/cpu_boost/parameters/sched_boost_on_input 1
 write /sys/module/cpu_boost/parameters/dynamic_stune_boost 20
+
+for input_boost_freq in /sys/module/cpu_boost/parameters/input_boost_freq*
+do
+    write "$input_boost_freq" 10000
+done
 
 for core_ctl in /sys/*/system/cpu/*/core_ctl/
 do
