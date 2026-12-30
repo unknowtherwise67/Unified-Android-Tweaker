@@ -1,7 +1,6 @@
 # Write to OS System/Device and Hardware Files.
 write() {
 	[ -n "$1" ] && [ -e "$1" ] && [ ! -d "$1" ] || return 1
-	[ -n "$2" ] || return 1
 	chmod +w "$1" 2>/dev/null
 	if ! printf '%s\n' "$2" > "$1" 2>/dev/null; then
 		return 1
@@ -86,11 +85,11 @@ write /sys/kernel/fast_charge/force_fast_charge 1
 write /sys/kernel/gbe/gbe_enable1 1
 write /sys/kernel/gbe/gbe_enable2 1
 write /sys/kernel/ged/hal/dcs_mode 1
-write /sys/module/ged/loading_base_dvfs_step 25
+write /sys/module/ged/loading_base_dvfs_step 15
 write /sys/module/ged/parameters/cpu_boost_policy 1
 write /sys/module/ged/parameters/ged_smart_boost 1
-write /sys/module/ged/parameters/gx_fb_dvfs_margin 40
-write /sys/module/ged/parameters/gx_tb_dvfs_margin 20
+write /sys/module/ged/parameters/gx_fb_dvfs_margin 30
+write /sys/module/ged/parameters/gx_tb_dvfs_margin 30
 write /sys/module/ged/parameters/target_t_cpu_remained 1000
 write /sys/module/ged/parameters/is_GED_KPI_enabled 1
 write /sys/module/ged/parameters/gpu_debug_enable 0
@@ -120,9 +119,9 @@ write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_enable 1
 write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_up_loading 50
 write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_down_loading 20
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_prefer_idle 1
-write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_boost 25
+write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_boost 35
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_boost 35
-write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_bg_boost 0
+write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_bg_boost 35
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_uclamp_min 256
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_min 256
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_min 256
@@ -217,11 +216,11 @@ do
 	write "$sched/sched_tunable_scaling" 0
 	write "$sched/sched_conservative_pl" 0
 	write "$sched/sched_util_clamp_max" 1024
-	write "$sched/sched_util_clamp_min" 512
-	write "$sched/sched_util_clamp_min_rt_default" 512
+	write "$sched/sched_util_clamp_min" 256
+	write "$sched/sched_util_clamp_min_rt_default" 256
 	write "$sched/sched_cfs_boost" 25
 	write "$sched/schedtune.boost" 25
-	write "$sched/sched_stune_task_threshold" 10
+	write "$sched/sched_stune_task_threshold" 15
 	write "$sched/sched_min_task_util_for_boost" 15
 	write "$sched/sched_min_task_util_for_boost_colocation" 15
 	write "$sched/sched_min_task_util_for_colocation" 15
@@ -260,7 +259,7 @@ do
 	write "$sched/sched_rr_timeslice_us" 15000
 	write "$sched/sched_rr_timeslice_ms" 15
 	write "$sched/sched_nr_migrate" 32
-	write "$sched/sched_spill_load" 60
+	write "$sched/sched_spill_load" 65
 	write "$sched/sched_spill_nr_run" 2
 	write "$sched/sched_asym_cap_sibling_freq_match_pct" 75
 	write "$sched/sched_upmigrate" 65
@@ -274,7 +273,7 @@ do
 	write "$sched/sched_many_wakeup_threshold" 16
 	write "$sched/sched_walt_cpu_high_irqload" 25
 	write "$sched/sched_big_waker_task_load" 15
-	write "$sched/sched_small_wakee_task_load" 10
+	write "$sched/sched_small_wakee_task_load" 15
 	write "$sched/sched_restrict_cluster_spill" 0
 	write "$sched/sched_force_lb_enable" 1
 	write "$sched/sched_prefer_spread" 0
@@ -343,7 +342,7 @@ do
 	write "$sched_walt/sched_low_latency" "1 1"
 	write "$sched_walt/sched_min_task_util_for_boost" 15
 	write "$sched_walt/sched_min_task_util_for_colocation" 15
-	write "$sched_walt/sched_min_task_util_for_uclamp" 10
+	write "$sched_walt/sched_min_task_util_for_uclamp" 15
 	write "$sched_walt/sched_per_task_boost" "1 1"
 	write "$sched_walt/sched_per_task_boost_period_ms" "1 1"
 	write "$sched_walt/sched_pipeline" "1 4"
@@ -358,12 +357,12 @@ do
 	write "$sched_walt/sched_wake_up_idle" "1 1"
 	write "$sched_walt/sched_walt_rotate_big_tasks" 1
 	write "$sched_walt/sched_window_stats_policy" 2
-	write "$sched_walt/walt_low_latency_task_threshold" 10
+	write "$sched_walt/walt_low_latency_task_threshold" 15
 	write "$sched_walt/walt_rtg_cfs_boost_prio" 100
 	write "$sched_walt/walt_low_latency_task_threshold" 0
 	write "$sched_walt/sched_coloc_busy_hyst_max_ms" 35
 	write "$sched_walt/sched_coloc_downmigrate_ns" 5000000
-	write "$sched_walt/sched_many_wakeup_threshold" 16
+	write "$sched_walt/sched_many_wakeup_threshold" 15
 	write "$sched_walt/input_boost/input_boost_ms" 400
 	write "$sched_walt/input_boost/sched_boost_on_input" 1
 	write "$sched_walt/input_boost/input_boost_freq" "10000 10000 10000 10000 10000 10000 10000 10000 10000 10000 10000"
@@ -508,185 +507,60 @@ if [ "$K_NUM" -ge 612 ] && [ -w /sys/kernel/sched_proxy_exec/enable ]; then
 fi
 
 # Memory
-MEM_KB=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo 2>/dev/null)
-case "$MEM_KB" in ''|*[!0-9]*) MEM_KB=4194304 ;; esac
-[ "$MEM_KB" -lt 1048576 ] && MEM_KB=1048576
-[ "$MEM_KB" -gt 134217728 ] && MEM_KB=134217728
-RAM_MIB=$(( MEM_KB / 1024 ))
-ZRAM_DEV_BYTES=0
-ZRAM_DEV_COUNT=0
-for dev in /sys/block/zram*; do
-	[ -e "$dev/disksize" ] || continue
-	sz=$(cat "$dev/disksize" 2>/dev/null)
-	case "$sz" in ''|*[!0-9]*) sz=0 ;; esac
-	if [ "$sz" -gt 0 ]; then
-		ZRAM_DEV_BYTES=$(( ZRAM_DEV_BYTES + sz ))
-		ZRAM_DEV_COUNT=$(( ZRAM_DEV_COUNT + 1 ))
-	fi
-done
-ZRAM_DEV_KB=$(( ZRAM_DEV_BYTES / 1024 ))
-SWAP_ZRAM_KB=$(awk 'NR>1 && $1 ~ /zram/ {sum+=$3} END {print sum+0}' /proc/swaps 2>/dev/null)
-SWAP_OTHER_KB=$(awk 'NR>1 && $1 !~ /zram/ {sum+=$3} END {print sum+0}' /proc/swaps 2>/dev/null)
-SWAP_TOTAL_KB=$(( SWAP_ZRAM_KB + SWAP_OTHER_KB ))
-case "$SWAP_ZRAM_KB" in ''|*[!0-9]*) SWAP_ZRAM_KB=0 ;; esac
-case "$SWAP_TOTAL_KB" in ''|*[!0-9]*) SWAP_TOTAL_KB=0 ;; esac
-if [ "$SWAP_ZRAM_KB" -gt 0 ]; then
-	ZRAM_KB="$SWAP_ZRAM_KB"
-elif [ "$ZRAM_DEV_KB" -gt 0 ]; then
-	ZRAM_KB="$ZRAM_DEV_KB"
-else
-	ZRAM_KB=0
-fi
-EFF_SWAP_KB="$ZRAM_KB"
-[ "$EFF_SWAP_KB" -eq 0 ] && [ "$SWAP_OTHER_KB" -gt 0 ] && EFF_SWAP_KB="$SWAP_OTHER_KB"
-ZRAM_PCT=$(( (EFF_SWAP_KB * 100) / MEM_KB ))
-if [ "$EFF_SWAP_KB" -le 0 ]; then
-	ZRAM_MODE="none"
-elif [ "$ZRAM_PCT" -lt 50 ]; then
-	ZRAM_MODE="under"
-elif [ "$ZRAM_PCT" -le 100 ]; then
-	ZRAM_MODE="matched"
-elif [ "$ZRAM_PCT" -le 125 ]; then
-	ZRAM_MODE="matched_hi"
-else
-	ZRAM_MODE="over"
-fi
-if [ "$RAM_MIB" -le 2048 ]; then
-	SWAPPINESS=65
-	VFS_CACHE_PRESSURE=95
-	MIN_FREE_KB=$(( (MEM_KB * 20) / 1000 ))
-	EXTRA_FREE_KB=$(( (MEM_KB * 15) / 1000 ))
-	WM_SCALE=110
-	DIRTY_BG=5
-	DIRTY_MAX=15
-elif [ "$RAM_MIB" -le 8192 ]; then
-	SWAPPINESS=55
-	VFS_CACHE_PRESSURE=80
-	MIN_FREE_KB=$(( (MEM_KB * 12) / 1000 ))
-	EXTRA_FREE_KB=$(( (MEM_KB * 12) / 1000 ))
-	WM_SCALE=75
-	DIRTY_BG=5
-	DIRTY_MAX=15
-elif [ "$RAM_MIB" -le 32768 ]; then
-	SWAPPINESS=40
-	VFS_CACHE_PRESSURE=70
-	MIN_FREE_KB=$(( (MEM_KB * 8) / 1000 ))
-	EXTRA_FREE_KB=$(( (MEM_KB * 8) / 1000 ))
-	WM_SCALE=50
-	DIRTY_BG=4
-	DIRTY_MAX=12
-else
-	SWAPPINESS=25
-	VFS_CACHE_PRESSURE=60
-	MIN_FREE_KB=$(( (MEM_KB * 5) / 1000 ))
-	EXTRA_FREE_KB=$(( (MEM_KB * 5) / 1000 ))
-	WM_SCALE=35
-	DIRTY_BG=3
-	DIRTY_MAX=10
-fi
-PAGE_CLUSTER=0
-case "$ZRAM_MODE" in
-	none)
-		SWAPPINESS=15
-		VFS_CACHE_PRESSURE=$(( VFS_CACHE_PRESSURE + 10 ))
-		;;
-	under)
-		SWAPPINESS=$(( SWAPPINESS + 10 ))
-		;;
-	matched)
-		;;
-	matched_hi)
-		SWAPPINESS=$(( SWAPPINESS - 5 ))
-		DIRTY_MAX=$(( DIRTY_MAX - 1 ))
-		;;
-	over)
-		SWAPPINESS=$(( SWAPPINESS - 15 ))
-		DIRTY_MAX=$(( DIRTY_MAX - 2 ))
-		;;
-esac
-
-[ "$SWAPPINESS" -lt 1 ] && SWAPPINESS=1
-[ "$SWAPPINESS" -gt 100 ] && SWAPPINESS=100
-[ "$DIRTY_MAX" -lt 6 ] && DIRTY_MAX=6
-[ "$DIRTY_BG" -ge "$DIRTY_MAX" ] && DIRTY_BG=$(( DIRTY_MAX / 2 ))
-[ "$DIRTY_BG" -lt 1 ] && DIRTY_BG=1
-MIN_CAP_KB=$(( MEM_KB / 32 ))
-[ "$MIN_CAP_KB" -lt 16384 ] && MIN_CAP_KB=16384
-[ "$MIN_CAP_KB" -gt 1048576 ] && MIN_CAP_KB=1048576
-[ "$MIN_FREE_KB" -lt 8192 ] && MIN_FREE_KB=8192
-[ "$MIN_FREE_KB" -gt "$MIN_CAP_KB" ] && MIN_FREE_KB="$MIN_CAP_KB"
-EXTRA_CAP_KB=$(( MEM_KB / 24 ))
-[ "$EXTRA_CAP_KB" -lt 16384 ] && EXTRA_CAP_KB=16384
-[ "$EXTRA_CAP_KB" -gt 1572864 ] && EXTRA_CAP_KB=1572864
-[ "$EXTRA_FREE_KB" -lt 8192 ] && EXTRA_FREE_KB=8192
-[ "$EXTRA_FREE_KB" -gt "$EXTRA_CAP_KB" ] && EXTRA_FREE_KB="$EXTRA_CAP_KB"
-USER_RESERVE_KB=$(( MIN_FREE_KB / 2 ))
-ADMIN_RESERVE_KB=$(( MIN_FREE_KB / 4 ))
-OVERCOMMIT_FREE_KB=$(( MIN_FREE_KB * 2 ))
-[ "$USER_RESERVE_KB" -lt 4096 ] && USER_RESERVE_KB=4096
-[ "$ADMIN_RESERVE_KB" -lt 2048 ] && ADMIN_RESERVE_KB=2048
-[ "$OVERCOMMIT_FREE_KB" -lt 16384 ] && OVERCOMMIT_FREE_KB=16384
-
+write /proc/sys/vm/compaction_proactiveness 20
+write /proc/sys/vm/page_lock_unfairness 1
+write /proc/sys/vm/unprivileged_userfaultfd 0
+write /proc/sys/vm/admin_reserve_kbytes 8192
+write /proc/sys/vm/block_dump 0
+write /proc/sys/vm/compact_unevictable_allowed 1
 write /proc/sys/vm/dirty_background_bytes 0
+write /proc/sys/vm/dirty_background_ratio 5
 write /proc/sys/vm/dirty_bytes 0
-write /proc/sys/vm/stat_interval 5
-write /proc/sys/vm/overcommit_memory 0
-write /proc/sys/vm/page-cluster "$PAGE_CLUSTER"
-write /proc/sys/vm/dirty_background_ratio "$DIRTY_BG"
-write /proc/sys/vm/dirty_ratio "$DIRTY_MAX"
-write /proc/sys/vm/watermark_scale_factor "$WM_SCALE"
-write /proc/sys/vm/watermark_boost_factor 0
-write /proc/sys/vm/overcommit_ratio 80
-write /proc/sys/vm/vfs_cache_pressure "$VFS_CACHE_PRESSURE"
-write /proc/sys/vm/swappiness "$SWAPPINESS"
-write /proc/sys/vm/min_free_kbytes "$MIN_FREE_KB"
-write /proc/sys/vm/extra_free_kbytes "$EXTRA_FREE_KB"
-write /proc/sys/vm/user_reserve_kbytes "$USER_RESERVE_KB"
-write /proc/sys/vm/admin_reserve_kbytes "$ADMIN_RESERVE_KB"
-write /proc/sys/vm/overcommit_free_kbytes "$OVERCOMMIT_FREE_KB"
 write /proc/sys/vm/dirty_expire_centisecs 1500
+write /proc/sys/vm/dirty_ratio 20
 write /proc/sys/vm/dirty_writeback_centisecs 500
-write /proc/sys/vm/compaction_proactiveness 0
+write /proc/sys/vm/dirtytime_expire_seconds 43200
 write /proc/sys/vm/extfrag_threshold 500
+write /proc/sys/vm/extra_free_kbytes 24576
+write /proc/sys/vm/kswapd_threads 1
 write /proc/sys/vm/laptop_mode 0
-write /proc/sys/vm/oom_kill_allocating_task 0
+write /proc/sys/vm/legacy_va_layout 0
+write /proc/sys/vm/lowmem_reserve_ratio 32 32 1 0
 write /proc/sys/vm/max_map_count 262144
-write /sys/kernel/mm/transparent_hugepage/defrag "defer+madvise"
+write /proc/sys/vm/min_free_kbytes 16384
+write /proc/sys/vm/mmap_min_addr 32768
+write /proc/sys/vm/mmap_readaround_limit 16
+write /proc/sys/vm/oom_dump_tasks 0
+write /proc/sys/vm/oom_kill_allocating_task 0
+write /proc/sys/vm/overcommit_kbytes 0
+write /proc/sys/vm/overcommit_memory 0
+write /proc/sys/vm/overcommit_ratio 50
+write /proc/sys/vm/page-cluster 3
+write /proc/sys/vm/panic_on_oom 0
+write /proc/sys/vm/percpu_pagelist_fraction 8
+write /proc/sys/vm/reap_mem_on_sigkill 1
+write /proc/sys/vm/stat_interval 10
+write /proc/sys/vm/swap_ratio 70
+write /proc/sys/vm/swap_ratio_enable 1
+write /proc/sys/vm/swappiness 100
+write /proc/sys/vm/swappiness 130
+write /proc/sys/vm/user_reserve_kbytes 131072
+write /proc/sys/vm/vfs_cache_pressure 60
+write /proc/sys/vm/want_old_faultaround_pte 0
+write /proc/sys/vm/watermark_boost_factor 0
+write /proc/sys/vm/watermark_scale_factor 125
+write /proc/sys/vm/drop_caches 0
+write /proc/sys/vm/laptop_mode 0
+write /sys/module/lowmemorykiller/parameters/minfree 0,0,0,0,0,0
+write /sys/module/lowmemorykiller/parameters/oom_reaper 0
+write /sys/module/lowmemorykiller/parameters/lmk_fast_run 0
+write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 0
+write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
+
 if [ -e /sys/kernel/mm/lru_gen/enabled ]; then
 	write /sys/kernel/mm/lru_gen/enabled 0x0007 || write /sys/kernel/mm/lru_gen/enabled y
 fi
 write /sys/kernel/mm/lru_gen/min_ttl_ms 1000
-
-K_REL=$(uname -r 2>/dev/null)
-K_MAJOR=$(printf '%s' "$K_REL" | awk -F. '{print $1}' | tr -cd '0-9')
-K_MINOR=$(printf '%s' "$K_REL" | awk -F. '{print $2}' | tr -cd '0-9')
-case "$K_MAJOR" in ''|*[!0-9]*) K_MAJOR=0 ;; esac
-case "$K_MINOR" in ''|*[!0-9]*) K_MINOR=0 ;; esac
-K_NUM=$(( K_MAJOR * 10000 + K_MINOR ))
-if [ "$K_NUM" -gt 0 ] && [ "$K_NUM" -lt 40014 ] && [ -e /sys/module/lowmemorykiller/parameters/minfree ]; then
-	LMK_BASE_PAGES=$(( MEM_KB / 512 ))
-	[ "$LMK_BASE_PAGES" -lt 1024 ] && LMK_BASE_PAGES=1024
-	[ "$LMK_BASE_PAGES" -gt 16384 ] && LMK_BASE_PAGES=16384
-	LMK_S0=$(( LMK_BASE_PAGES * 2 ))
-	LMK_S1=$(( (LMK_BASE_PAGES * 5) / 2 ))
-	LMK_S2=$(( LMK_BASE_PAGES * 3 ))
-	LMK_S3=$(( (LMK_BASE_PAGES * 7) / 2 ))
-	LMK_S4=$(( LMK_BASE_PAGES * 6 ))
-	LMK_S5=$(( (LMK_BASE_PAGES * 35) / 4 ))
-	MAX_LMK_PAGES=$(( MEM_KB / 24 ))
-	[ "$MAX_LMK_PAGES" -lt 3072 ] && MAX_LMK_PAGES=3072
-	[ "$LMK_S5" -gt "$MAX_LMK_PAGES" ] && LMK_S5="$MAX_LMK_PAGES"
-
-	write /sys/module/lowmemorykiller/parameters/minfree "${LMK_S0},${LMK_S1},${LMK_S2},${LMK_S3},${LMK_S4},${LMK_S5}"
-	write /sys/module/lowmemorykiller/parameters/oom_reaper 1
-	write /sys/module/lowmemorykiller/parameters/lmk_fast_run 1
-	write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 0
-else
-	write /sys/module/lowmemorykiller/parameters/oom_reaper 1
-	write /sys/module/lowmemorykiller/parameters/lmk_fast_run 0
-	write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 0
-fi
-write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
 
 # CPU/GPU/IO
 for dev_dir in /sys/block/*; do
@@ -708,8 +582,8 @@ for dev_dir in /sys/block/*; do
 	if [ "$is_rotational" -eq 1 ]; then
 		write "$queue/rotational" 1
 		write "$queue/nomerges" 2
-		write "$queue/nr_requests" 128
-		write "$queue/read_ahead_kb" 512
+		write "$queue/nr_requests" 512
+		write "$queue/read_ahead_kb" 1024
 		write "$queue/max_sectors_kb" 128
 		write "$queue/max_sectors_kb" 256
 		write "$queue/max_sectors_kb" 512
@@ -717,8 +591,8 @@ for dev_dir in /sys/block/*; do
 	else
 		write "$queue/rotational" 0
 		write "$queue/nomerges" 0
-		write "$queue/nr_requests" 4
-		write "$queue/read_ahead_kb" 4
+		write "$queue/nr_requests" 128
+		write "$queue/read_ahead_kb" 128
 		write "$queue/max_sectors_kb" 128
 		write "$queue/max_sectors_kb" 256
 		write "$queue/max_sectors_kb" 512
@@ -761,6 +635,11 @@ for dev_dir in /sys/block/*; do
 	write "$iosched/write_lat_nsec" 1000000
 	write "$iosched/back_seek_max" 1048576
 done
+
+write /sys/module/msm_thermal/core_control/enabled 1
+write /sys/module/msm_thermal/vdd_restriction/enabled 1
+write /sys/module/msm_thermal/vdd_mx/enabled 1
+write /sys/module/msm_thermal/parameters/enabled Y
 
 write /sys/kernel/gpu/boost 1
 write /sys/kernel/gpu/gpu_max_clock 0
@@ -919,13 +798,13 @@ do
 	write "$core_ctl/offline_delay_ms" 500
 	write "$core_ctl/busy_up_thres" 0
 	write "$core_ctl/busy_down_thres" 0
-	write "$core_ctl/nv_prev_assist_thres" 0
+	write "$core_ctl/nr_prev_assist_thres" 0
 done
 
 for stune in /dev/stune/* /dev/cpuctl/*
 do
-    write "$stune/schedtune.boost" 15
-    write "$stune/sched_cfs_boost" 15
+    write "$stune/schedtune.boost" 25
+    write "$stune/sched_cfs_boost" 25
     write "$stune/schedtune.colocate" 1
     write "$stune/schedtune.sched_boost_enabled" 1
     write "$stune/schedtune.prefer_high_cap" 1
@@ -934,17 +813,17 @@ do
     write "$stune/schedtune.sched_boost_no_override" 1
     write "$stune/cgroup.sane_behavior" 0
 	write "$stune/cgroup.clone_children" 0
-	write "$stune/cpu.uclamp.min" 15
-	write "$stune/cpu_uclamp_min" 15
-	write "$stune/cpu.cpucapacity_min" 15
-    write "$stune/schedtune.capacity.min" 15
-    write "$stune/schedtune.cpucapacity.min" 15
-    write "$stune/cpu_uclamp.min.effective" 15
-	write "$stune/schedtune.capacity_min" 15
-    write "$stune/schedtune.cpucapacity_min" 15
-	write "$stune/cpu_uclamp_min.effective" 15
-	write "$stune/schedtune.uclamp.min.effective" 15
-    write "$stune/schedtune.uclamp.min_effective" 15
+	write "$stune/cpu.uclamp.min" 25
+	write "$stune/cpu_uclamp_min" 25
+	write "$stune/cpu.cpucapacity_min" 25
+    write "$stune/schedtune.capacity.min" 25
+    write "$stune/schedtune.cpucapacity.min" 25
+    write "$stune/cpu_uclamp.min.effective" 25
+	write "$stune/schedtune.capacity_min" 25
+    write "$stune/schedtune.cpucapacity_min" 25
+	write "$stune/cpu_uclamp_min.effective" 25
+	write "$stune/schedtune.uclamp.min.effective" 25
+    write "$stune/schedtune.uclamp.min_effective" 25
 	write "$stune/cpu.uclamp" 100
 	write "$stune/cpu.uclamp_max" 100
 	write "$stune/cpu.uclamp.max" 100
@@ -954,47 +833,23 @@ do
 	write "$stune/cpu.shares" 1024
 done
 
-write /proc/sys/kernel/sched_util_clamp_min 512
+write /proc/sys/kernel/sched_util_clamp_min 256
 write /proc/sys/kernel/sched_util_clamp_max 1024
-write /proc/sys/kernel/sched_util_clamp_min_rt_default 512
+write /proc/sys/kernel/sched_util_clamp_min_rt_default 256
 
-get_cpu_range() {
-	local range=""
-	for node in /sys/devices/system/cpu/present \
-				/sys/devices/system/cpu/possible \
-				/sys/devices/system/cpu/online; do
-		if [ -r "$node" ]; then
-			range=$(cat "$node" 2>/dev/null)
-			range=$(printf '%s' "$range" | tr -d '[:space:]')
-			[ -n "$range" ] && { printf '%s\n' "$range"; return 0; }
-		fi
-	done
-	if command -v nproc >/dev/null 2>&1; then
-		count=$(nproc 2>/dev/null)
-	else
-		count=$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)
-	fi
-	case "$count" in
-		''|*[!0-9]*) return 1 ;;
-		0) return 1 ;;
-		1) printf '0\n' ;;
-		*) printf '0-%d\n' "$((count - 1))" ;;
-	esac
-}
-
-CPU_RANGE=$(get_cpu_range) || exit 1
-if [ -r /dev/cpuset/cpus ]; then
-	ROOT_CPUS=$(tr -d '[:space:]' < /dev/cpuset/cpus 2>/dev/null)
-	[ -n "$ROOT_CPUS" ] && CPU_RANGE="$ROOT_CPUS"
-fi
-
-for cpuset in /dev/cpuset/*; do
-	[ -d "$cpuset" ] || continue
-	target="$cpuset/cpus"
-	[ -w "$target" ] || continue
-	current=$(tr -d '[:space:]' < "$target" 2>/dev/null)
-	[ "$current" = "$CPU_RANGE" ] && continue
-	write "$target" "$CPU_RANGE"
+for cpuset in /dev/cpuset/*
+do
+    write "$cpuset/cpus" 0-1
+    write "$cpuset/cpus" 0-2
+    write "$cpuset/cpus" 0-3
+    write "$cpuset/cpus" 0-4
+    write "$cpuset/cpus" 0-5
+    write "$cpuset/cpus" 0-6
+    write "$cpuset/cpus" 0-7
+    write "$cpuset/cpus" 0-8
+    write "$cpuset/cpus" 0-9
+    write "$cpuset/cpus" 0-10
+    write "$cpuset/cpus" 0-11
 done
 
 for governor in /sys/*/system/cpu/*/cpufreq/* /sys/*/system/cpu/cpufreq/* /sys/*/system/cpu/cpufreq/policy*/*

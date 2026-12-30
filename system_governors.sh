@@ -1,3 +1,4 @@
+# User Configurable
 CPU_GOVERNORS=""
 GPU_GOVERNORS=""
 IO_SCHEDULERS="none noop mq-deadline deadline kyber bfq cfq"
@@ -68,7 +69,6 @@ set_governor() {
         avail_val=$(cat "$avail_node" 2>/dev/null)
         chosen=$(get_available "$candidates" "$avail_val")
     else
-        # Fallback: try the first candidate when no available_governors node exists
         set -- $candidates
         chosen="$1"
     fi
