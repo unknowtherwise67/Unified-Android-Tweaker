@@ -529,218 +529,111 @@ if [ "$K_NUM" -ge 612 ] && [ -w /sys/kernel/sched_proxy_exec/enable ]; then
 fi
 
 # Memory
-TOTAL_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null)
-[ -z "$TOTAL_KB" ] || [ "$TOTAL_KB" -le 0 ] && TOTAL_KB=4194304
+mem_total_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
+[ -n "$mem_total_kb" ] && [ "$mem_total_kb" -gt 0 ] || exit 1
 
-ZRAM_KB=0
-for z in /sys/block/zram*/disksize; do
-	[ -r "$z" ] || continue
-	sz=$(cat "$z" 2>/dev/null)
-	case "$sz" in
-		''|*[!0-9]*) continue ;;
-	esac
-	if [ "$sz" -gt 0 ]; then
-		if [ "$sz" -ge 1048576 ]; then
-			ZRAM_KB=$((ZRAM_KB + sz / 1024))
-		else
-			ZRAM_KB=$((ZRAM_KB + sz))
-		fi
-	fi
-done
-
-SWAP_TOTAL_KB=$(awk '/^SwapTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null)
-[ -z "$SWAP_TOTAL_KB" ] && SWAP_TOTAL_KB=0
-[ "$ZRAM_KB" -eq 0 ] && [ "$SWAP_TOTAL_KB" -gt 0 ] && ZRAM_KB="$SWAP_TOTAL_KB"
-
-HAS_PSI=0
-PSI_SOME_AVG10=0
-PSI_FULL_AVG10=0
-PSI_FULL_TOTAL_MS=0
-
-if [ -r /proc/pressure/memory ]; then
-	HAS_PSI=1
-	PSI_SOME_AVG10=$(awk -F'[= ]' '/^some / {for (i=1;i<=NF;i++) if ($i=="avg10") {gsub(/\./,"",$(i+1)); print $(i+1)+0; exit}}' /proc/pressure/memory 2>/dev/null)
-	PSI_FULL_AVG10=$(awk -F'[= ]' '/^full / {for (i=1;i<=NF;i++) if ($i=="avg10") {gsub(/\./,"",$(i+1)); print $(i+1)+0; exit}}' /proc/pressure/memory 2>/dev/null)
-	PSI_FULL_TOTAL_MS=$(awk -F'[= ]' '/^full / {for (i=1;i<=NF;i++) if ($i=="total") {print $(i+1)+0; exit}}' /proc/pressure/memory 2>/dev/null)
-	[ -z "$PSI_SOME_AVG10" ] && PSI_SOME_AVG10=0
-	[ -z "$PSI_FULL_AVG10" ] && PSI_FULL_AVG10=0
-	[ -z "$PSI_FULL_TOTAL_MS" ] && PSI_FULL_TOTAL_MS=0
+zram_disk_kb=0
+if [ -r /sys/block/zram0/disksize ]; then
+    zram_bytes=$(cat /sys/block/zram0/disksize 2>/dev/null)
+    case "$zram_bytes" in
+        ''|*[!0-9]*) zram_bytes=0 ;;
+    esac
+    zram_disk_kb=$((zram_bytes / 1024))
 fi
 
-ZRAM_RATIO=0
-[ "$TOTAL_KB" -gt 0 ] && ZRAM_RATIO=$(( (ZRAM_KB * 100) / TOTAL_KB ))
+swap_active_kb=$(awk 'NR>1 {sum += $3} END {print sum+0}' /proc/swaps 2>/dev/null)
+has_swap=0
+if [ "$swap_active_kb" -gt 0 ] || [ "$zram_disk_kb" -gt 0 ]; then
+    has_swap=1
+fi
 
-SWAPPINESS_MAX=100
-if [ "$ZRAM_KB" -gt 0 ]; then
-	_ORIG_SWAP=$(cat /proc/sys/vm/swappiness 2>/dev/null)
-	for value_cand in 165 120 100 80; do
-		write /proc/sys/vm/swappiness "$value_cand"
-		_cur=$(cat /proc/sys/vm/swappiness 2>/dev/null)
-		if [ "$_cur" = "$value_cand" ]; then
-			SWAPPINESS_MAX="$value_cand"
-			break
-		fi
-	done
-	[ -n "$_ORIG_SWAP" ] && write /proc/sys/vm/swappiness "$_ORIG_SWAP"
+min_free_kb=$((mem_total_kb / 200))
+[ "$min_free_kb" -lt 16384 ] && min_free_kb=16384
+[ "$min_free_kb" -gt 131072 ] && min_free_kb=131072
+extra_free_kb=$((mem_total_kb * 3 / 400))
+[ "$extra_free_kb" -lt 24576 ] && extra_free_kb=24576
+[ "$extra_free_kb" -gt 196608 ] && extra_free_kb=196608
+admin_reserve_kb=$((mem_total_kb / 512))
+[ "$admin_reserve_kb" -lt 8192 ] && admin_reserve_kb=8192
+[ "$admin_reserve_kb" -gt 65536 ] && admin_reserve_kb=65536
+user_reserve_kb=$((mem_total_kb / 32))
+[ "$user_reserve_kb" -lt 65536 ] && user_reserve_kb=65536
+[ "$user_reserve_kb" -gt 524288 ] && user_reserve_kb=524288
+orig_swappiness=$(cat /proc/sys/vm/swappiness 2>/dev/null)
+target_swappiness=60
 
-	SWAPPINESS=100
-	[ "$ZRAM_RATIO" -ge 50 ] && SWAPPINESS=120
-	[ "$ZRAM_RATIO" -ge 75 ] && SWAPPINESS=165
-	if [ "$PSI_FULL_AVG10" -ge 400 ]; then
-		SWAPPINESS=80
-	elif [ "$PSI_FULL_AVG10" -ge 200 ]; then
-		SWAPPINESS=95
-	fi
-	[ "$SWAPPINESS" -gt "$SWAPPINESS_MAX" ] && SWAPPINESS="$SWAPPINESS_MAX"
-	SWAP_UTIL_MAX=98
+if [ "$has_swap" -eq 1 ]; then
+    if write /proc/sys/vm/swappiness 130; then
+        target_swappiness=100
+    else
+        target_swappiness=85
+    fi
 else
-	SWAPPINESS=15
-	SWAP_UTIL_MAX=0
+    target_swappiness=10
 fi
+[ -n "$orig_swappiness" ] && write /proc/sys/vm/swappiness "$orig_swappiness"
 
-EFF_KB="$TOTAL_KB"
-if [ "$ZRAM_KB" -gt 0 ]; then
-	ZRAM_WEIGHT_DEN=2
-	[ "$PSI_FULL_AVG10" -ge 200 ] && ZRAM_WEIGHT_DEN=4
-	EFF_KB=$((TOTAL_KB + (ZRAM_KB / ZRAM_WEIGHT_DEN)))
-fi
-
-MIN_FREE_KB=$((EFF_KB / 256))
-[ "$MIN_FREE_KB" -lt 6144 ] && MIN_FREE_KB=6144
-[ "$MIN_FREE_KB" -gt 49152 ] && MIN_FREE_KB=49152
-if [ "$PSI_FULL_AVG10" -ge 300 ]; then
-	MIN_FREE_KB=$((MIN_FREE_KB + MIN_FREE_KB / 4))
-	[ "$MIN_FREE_KB" -gt 65536 ] && MIN_FREE_KB=65536
-fi
-
-EXTRA_FREE_KB=$((MIN_FREE_KB / 3))
-[ "$EXTRA_FREE_KB" -lt 2048 ] && EXTRA_FREE_KB=2048
-
-USER_RESERVE_KB=$((TOTAL_KB / 96))
-[ "$USER_RESERVE_KB" -lt 16384 ] && USER_RESERVE_KB=16384
-[ "$USER_RESERVE_KB" -gt 131072 ] && USER_RESERVE_KB=131072
-
-WATERMARK_SCALE=25
-[ "$PSI_SOME_AVG10" -ge 500 ] && WATERMARK_SCALE=35
-[ "$PSI_FULL_AVG10" -ge 250 ] && WATERMARK_SCALE=50
-
-VFS_CACHE_PRESSURE=15
-[ "$PSI_FULL_AVG10" -ge 300 ] && VFS_CACHE_PRESSURE=25
-[ "$PSI_FULL_AVG10" -ge 600 ] && VFS_CACHE_PRESSURE=40
-
-K_MAJ=$(awk -F'[. -]' '{print $1+0; exit}' /proc/version 2>/dev/null)
-K_MIN=$(awk -F'[. -]' '{print $2+0; exit}' /proc/version 2>/dev/null)
-K_NUM=$(( ${K_MAJ:-0} * 100 + ${K_MIN:-0} ))
-
-for sf in /sys/kernel/debug/sched/features /d/sched/features; do
-	[ -w "$sf" ] || continue
-	write "$sf" NO_PLACE_DEADLINE_INITIAL
-	[ "$K_NUM" -ge 612 ] && write "$sf" DELAY_NODE_DEQUEUE
-done
-
-if [ "$K_NUM" -ge 612 ] && [ -w /sys/kernel/sched_proxy_exec/enable ]; then
-	IFS= read -r _pe < /sys/kernel/sched_proxy_exec/enable 2>/dev/null
-	[ "$_pe" = "0" ] && write /sys/kernel/sched_proxy_exec/enable 1
-fi
-
-write /proc/sys/vm/compaction_proactiveness 5
-write /proc/sys/vm/page_lock_unfairness 1
-write /proc/sys/vm/unprivileged_userfaultfd 0
-write /proc/sys/vm/admin_reserve_kbytes 8192
-write /proc/sys/vm/block_dump 0
-write /proc/sys/vm/compact_unevictable_allowed 1
+write /proc/sys/vm/min_free_kbytes "$min_free_kb"
+write /proc/sys/vm/extra_free_kbytes "$extra_free_kb"
+write /proc/sys/vm/admin_reserve_kbytes "$admin_reserve_kb"
+write /proc/sys/vm/user_reserve_kbytes "$user_reserve_kb"
+write /proc/sys/vm/swappiness "$target_swappiness"
+write /proc/sys/vm/vfs_cache_pressure 60
 write /proc/sys/vm/dirty_background_bytes 0
-write /proc/sys/vm/dirty_background_ratio 15
 write /proc/sys/vm/dirty_bytes 0
-write /proc/sys/vm/dirty_expire_centisecs 6000
-write /proc/sys/vm/dirty_ratio 40
-write /proc/sys/vm/dirty_writeback_centisecs 1500
+write /proc/sys/vm/dirty_background_ratio 5
+write /proc/sys/vm/dirty_ratio 15
+write /proc/sys/vm/dirty_expire_centisecs 1500
+write /proc/sys/vm/dirty_writeback_centisecs 500
 write /proc/sys/vm/dirtytime_expire_seconds 43200
+write /proc/sys/vm/compaction_proactiveness 20
+write /proc/sys/vm/compact_unevictable_allowed 1
 write /proc/sys/vm/extfrag_threshold 500
-write /proc/sys/vm/extra_free_kbytes "$EXTRA_FREE_KB"
-write /proc/sys/vm/kswapd_threads 1
+write /proc/sys/vm/page_lock_unfairness 1
+write /proc/sys/vm/watermark_boost_factor 0
+write /proc/sys/vm/watermark_scale_factor 125
+
+if [ "$zram_disk_kb" -gt 0 ]; then
+    write /proc/sys/vm/page-cluster 0
+else
+    write /proc/sys/vm/page-cluster 3
+fi
+
+write /proc/sys/vm/block_dump 0
 write /proc/sys/vm/laptop_mode 0
 write /proc/sys/vm/legacy_va_layout 0
 write /proc/sys/vm/lowmem_reserve_ratio "32 32 1 0"
 write /proc/sys/vm/max_map_count 262144
-write /proc/sys/vm/min_free_kbytes "$MIN_FREE_KB"
 write /proc/sys/vm/mmap_min_addr 32768
 write /proc/sys/vm/mmap_readaround_limit 16
 write /proc/sys/vm/oom_dump_tasks 0
 write /proc/sys/vm/oom_kill_allocating_task 0
+write /proc/sys/vm/panic_on_oom 0
 write /proc/sys/vm/overcommit_kbytes 0
 write /proc/sys/vm/overcommit_memory 0
 write /proc/sys/vm/overcommit_ratio 50
-write /proc/sys/vm/page-cluster 0
-write /proc/sys/vm/panic_on_oom 0
 write /proc/sys/vm/percpu_pagelist_fraction 8
 write /proc/sys/vm/reap_mem_on_sigkill 1
 write /proc/sys/vm/stat_interval 10
-write /proc/sys/vm/swap_ratio 80
-write /proc/sys/vm/swap_ratio_enable 1
-write /proc/sys/vm/swappiness "$SWAPPINESS"
-write /proc/sys/vm/user_reserve_kbytes "$USER_RESERVE_KB"
-write /proc/sys/vm/vfs_cache_pressure "$VFS_CACHE_PRESSURE"
+write /proc/sys/vm/unprivileged_userfaultfd 0
 write /proc/sys/vm/want_old_faultaround_pte 0
-write /proc/sys/vm/watermark_boost_factor 0
-write /proc/sys/vm/watermark_scale_factor "$WATERMARK_SCALE"
-write /proc/sys/vm/drop_caches 0
-
-if command -v resetprop >/dev/null 2>&1; then
-	resetprop ro.lmk.low 1001
-	resetprop ro.lmk.medium 1001
-	resetprop ro.lmk.critical 999
-	resetprop ro.lmk.critical_upgrade true
-	resetprop ro.lmk.upgrade_pressure 99
-	resetprop ro.lmk.downgrade_pressure 99
-	resetprop ro.lmk.swap_util_max "$SWAP_UTIL_MAX"
-	resetprop ro.lmk.kill_heaviest_task false
-
-	if [ "$HAS_PSI" -eq 1 ]; then
-		PARTIAL_MS=1200
-		COMPLETE_MS=4500
-		THRASH_LIMIT=95
-		THRASH_DECAY=15
-		if [ "$PSI_FULL_AVG10" -ge 500 ] || [ "$PSI_FULL_TOTAL_MS" -ge 500000 ]; then
-			PARTIAL_MS=650
-			COMPLETE_MS=2400
-			THRASH_LIMIT=88
-			THRASH_DECAY=25
-		elif [ "$PSI_FULL_AVG10" -ge 250 ] || [ "$PSI_SOME_AVG10" -ge 800 ]; then
-			PARTIAL_MS=900
-			COMPLETE_MS=3200
-			THRASH_LIMIT=92
-			THRASH_DECAY=20
-		fi
-
-		resetprop ro.lmk.use_psi true
-		resetprop ro.lmk.psi_partial_stall_ms "$PARTIAL_MS"
-		resetprop ro.lmk.psi_complete_stall_ms "$COMPLETE_MS"
-		resetprop ro.lmk.thrashing_limit "$THRASH_LIMIT"
-		resetprop ro.lmk.thrashing_limit_decay "$THRASH_DECAY"
-	else
-		resetprop ro.lmk.use_psi false
-		resetprop ro.lmk.psi_partial_stall_ms 0
-		resetprop ro.lmk.psi_complete_stall_ms 0
-	fi
-fi
+write /proc/sys/vm/swap_ratio_enable 1
+write /proc/sys/vm/swap_ratio 70
+write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
 
 if [ -w /sys/module/lowmemorykiller/parameters/minfree ]; then
-	SLOT1=$((EFF_KB / 16 / 1024))
-	[ "$SLOT1" -lt 16 ] && SLOT1=16
-	[ "$SLOT1" -gt 128 ] && SLOT1=128
-	if [ "$PSI_FULL_AVG10" -ge 400 ]; then
-		SLOT1=$((SLOT1 + SLOT1 / 2))
-	fi
-	MINFREE_VAL=$(printf '%s,%s,%s,%s,%s,%s' \
-		$((SLOT1 * 6)) $((SLOT1 * 5)) $((SLOT1 * 4)) $((SLOT1 * 3)) $((SLOT1 * 2)) "$SLOT1")
-	write /sys/module/lowmemorykiller/parameters/minfree "$MINFREE_VAL"
+    pages_total=$((mem_total_kb / 4))
+    f0=$((pages_total * 6 / 100))
+    f1=$((pages_total * 5 / 100))
+    f2=$((pages_total * 4 / 100))
+    f3=$((pages_total * 3 / 100))
+    f4=$((pages_total * 2 / 100))
+    f5=$((pages_total * 15 / 1000))
+    write /sys/module/lowmemorykiller/parameters/minfree "${f0},${f1},${f2},${f3},${f4},${f5}"
+    write /sys/module/lowmemorykiller/parameters/oom_reaper 1
+    write /sys/module/lowmemorykiller/parameters/lmk_fast_run 1
+    write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 1
 fi
-
-write /sys/module/lowmemorykiller/parameters/oom_reaper 0
-write /sys/module/lowmemorykiller/parameters/lmk_fast_run 0
-write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 0
-write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
 
 # CPU/GPU/IO
 for dev_dir in /sys/block/*; do
