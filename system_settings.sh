@@ -55,10 +55,6 @@ settings put global wifi_sleep_policy 2 2>/dev/null
 settings put global hibernating_enabled 0 2>/dev/null
 settings put global auto_revoke_permissions_disabled 1 2>/dev/null
 
-settings put global device_idle_constants "inactive_to=0,sensing_to=0,locating_to=0,location_accuracy=20.0,motion_inactive_to=0,idle_after_inactive_to=0,idle_pending_to=30000,max_idle_pending_to=120000,idle_pending_factor=2.0,idle_to=1800000,max_idle_to=21600000,idle_factor=2.0,min_time_to_alarm=30000,max_temp_app_whitelist_duration=60000,mms_temp_app_whitelist_duration=60000,sms_temp_app_whitelist_duration=60000,notification_whitelist_duration=30000,light_after_inactive_to=0,light_pre_idle_to=0,light_idle_to=300000,light_max_idle_to=900000,light_idle_factor=2.0,quick_doze_delay_to=0"
-dumpsys deviceidle unforce 2>/dev/null
-dumpsys deviceidle enable all >/dev/null 2>&1
-
 whitelist_packages() {
 	run_whitelist() {
 		if command -v cmd >/dev/null 2>&1 && cmd deviceidle whitelist "$@" >/dev/null 2>&1; then
@@ -162,3 +158,8 @@ settings put global high_refresh_rate_mode 1
 settings put system high_refresh_rate_mode 1
 settings put system thermal_limit_refresh_rate 0
 settings put global thermal_limit_refresh_rate 0
+
+# Doze
+settings put global device_idle_constants "inactive_to=0,sensing_to=0,locating_to=0,location_accuracy=20.0,motion_inactive_to=0,idle_after_inactive_to=0,idle_pending_to=30000,max_idle_pending_to=120000,idle_pending_factor=2.0,idle_to=1800000,max_idle_to=21600000,idle_factor=2.0,min_time_to_alarm=30000,max_temp_app_whitelist_duration=60000,mms_temp_app_whitelist_duration=60000,sms_temp_app_whitelist_duration=60000,notification_whitelist_duration=30000,light_after_inactive_to=0,light_pre_idle_to=0,light_idle_to=300000,light_max_idle_to=900000,light_idle_factor=2.0,quick_doze_delay_to=0"
+dumpsys deviceidle unforce 2>/dev/null
+dumpsys deviceidle enable all >/dev/null 2>&1

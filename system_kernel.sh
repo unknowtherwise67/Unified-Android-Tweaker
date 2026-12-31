@@ -710,15 +710,6 @@ do
     write "$pwrlevel" 30
 done
 
-write /sys/module/cpu_boost/parameters/input_boost_ms 80
-write /sys/module/cpu_boost/parameters/sched_boost_on_input 1
-write /sys/module/cpu_boost/parameters/dynamic_stune_boost 20
-
-for input_boost_freq in /sys/module/cpu_boost/parameters/input_boost_freq*
-do
-    write "$input_boost_freq" 10000
-done
-
 for core_ctl in /sys/*/system/cpu/*/core_ctl/
 do
 	write "$core_ctl/max_cpus" 1
@@ -729,76 +720,19 @@ do
 	write "$core_ctl/min_cpus" 2
 	write "$core_ctl/min_cpus" 3
 	write "$core_ctl/min_cpus" 4
-	write "$core_ctl/task_thres" 1
-	write "$core_ctl/task_thres" 2
-	write "$core_ctl/task_thres" 3
 	write "$core_ctl/task_thres" 4
+	write "$core_ctl/task_thres" 3
+	write "$core_ctl/task_thres" 2
+	write "$core_ctl/task_thres" 1
+	write "$core_ctl/task_thres" 0
 	write "$core_ctl/offline_delay_ms" 500
 	write "$core_ctl/busy_up_thres" 0
 	write "$core_ctl/busy_down_thres" 0
-done
-
-for pwrlevel in /sys/class/kgsl/kgsl-3d0/min_pwrlevel /sys/class/kgsl/kgsl-3d0/default_pwrlevel
-do
-    write "$pwrlevel" 1
-    write "$pwrlevel" 2
-    write "$pwrlevel" 3
-    write "$pwrlevel" 4
-    write "$pwrlevel" 5
-    write "$pwrlevel" 6
-    write "$pwrlevel" 7
-    write "$pwrlevel" 8
-    write "$pwrlevel" 9
-    write "$pwrlevel" 10
-    write "$pwrlevel" 11
-    write "$pwrlevel" 12
-    write "$pwrlevel" 13
-    write "$pwrlevel" 14
-    write "$pwrlevel" 15
-    write "$pwrlevel" 16
-    write "$pwrlevel" 17
-    write "$pwrlevel" 18
-    write "$pwrlevel" 19
-    write "$pwrlevel" 20
-    write "$pwrlevel" 21
-    write "$pwrlevel" 22
-    write "$pwrlevel" 23
-    write "$pwrlevel" 24
-    write "$pwrlevel" 25
-    write "$pwrlevel" 26
-    write "$pwrlevel" 27
-    write "$pwrlevel" 28
-    write "$pwrlevel" 29
-    write "$pwrlevel" 30
-done
-
-for input_boost_freq in /sys/module/cpu_boost/parameters/input_boost_freq *:
-do
-    write "$input_boost_freq" 1000
-done
-
-write /sys/module/cpu_boost/parameters/input_boost_ms 80
-write /sys/module/cpu_boost/parameters/sched_boost_on_input 1
-write /sys/module/cpu_boost/parameters/dynamic_stune_boost 20
-
-for core_ctl in /sys/*/system/cpu/*/core_ctl/
-do
-	write "$core_ctl/max_cpus" 1
-	write "$core_ctl/max_cpus" 2
-	write "$core_ctl/max_cpus" 3
-	write "$core_ctl/max_cpus" 4
-	write "$core_ctl/min_cpus" 1
-	write "$core_ctl/min_cpus" 2
-	write "$core_ctl/min_cpus" 3
-	write "$core_ctl/min_cpus" 4
-	write "$core_ctl/task_thres" 1
-	write "$core_ctl/task_thres" 2
-	write "$core_ctl/task_thres" 3
-	write "$core_ctl/task_thres" 4
-	write "$core_ctl/offline_delay_ms" 500
-	write "$core_ctl/busy_up_thres" 0
-	write "$core_ctl/busy_down_thres" 0
-	write "$core_ctl/nr_prev_assist_thres" 0
+	write "$core_ctl/nr_prev_assist_thresh" 4
+	write "$core_ctl/nr_prev_assist_thresh" 3
+	write "$core_ctl/nr_prev_assist_thresh" 2
+	write "$core_ctl/nr_prev_assist_thresh" 1
+	write "$core_ctl/nr_prev_assist_thresh" 0
 done
 
 for stune in /dev/stune/* /dev/cpuctl/*
