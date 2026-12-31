@@ -29,7 +29,7 @@ write() {
 is_io_exclusion() {
     dev_name="$1"
     case "$dev_name" in
-        loop*|dm-*|zram*|ram*|sr*|md*)
+        loop*|ram*|fd*|sr*|md*|dm-*|zram*|mtd*|ubi*|ubiblock*|nbd*|rbd*|drbd*|pktcdvd*|vhost*|virtio*)
             return 0
             ;;
         *)

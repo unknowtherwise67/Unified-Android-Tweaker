@@ -514,16 +514,15 @@ write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
 
 # CPU/GPU/IO
 for dev_dir in /sys/block/*; do
-	dev=$(basename "$dev_dir")
+	dev="${dev_dir##*/}"
 	case "$dev" in
-		loop*|dm-*|zram*|ram*|sr*|md*) continue ;;
+		loop*|ram*|fd*|sr*|md*|dm-*|zram*|mtd*|ubi*|ubiblock*|nbd*|rbd*|drbd*|pktcdvd*|vhost*|virtio*) continue ;;
 	esac
 	queue="$dev_dir/queue"
 	[ -d "$queue" ] || continue
+	is_rotational=0
 	if [ -r "$queue/rotational" ]; then
-		is_rotational=$(cat "$queue/rotational" 2>/dev/null)
-	else
-		is_rotational=0
+		read -r is_rotational < "$queue/rotational" 2>/dev/null || is_rotational=0
 	fi
 	write "$queue/add_random" 0
 	write "$queue/iostats" 0
@@ -531,18 +530,18 @@ for dev_dir in /sys/block/*; do
 	write "$queue/wbt_lat_usec" 0
 	if [ "$is_rotational" -eq 1 ]; then
 		write "$queue/rotational" 1
-		write "$queue/nomerges" 2
-		write "$queue/nr_requests" 128
-		write "$queue/read_ahead_kb" 512
+		write "$queue/nomerges" 0
+		write "$queue/nr_requests" 256
+		write "$queue/read_ahead_kb" 2048
 		write "$queue/max_sectors_kb" 128
 		write "$queue/max_sectors_kb" 256
 		write "$queue/max_sectors_kb" 512
 		write "$queue/max_sectors_kb" 1024
 	else
 		write "$queue/rotational" 0
-		write "$queue/nomerges" 0
-		write "$queue/nr_requests" 4
-		write "$queue/read_ahead_kb" 4
+		write "$queue/nomerges" 2
+		write "$queue/nr_requests" 128
+		write "$queue/read_ahead_kb" 128
 		write "$queue/max_sectors_kb" 128
 		write "$queue/max_sectors_kb" 256
 		write "$queue/max_sectors_kb" 512
@@ -556,34 +555,38 @@ for dev_dir in /sys/block/*; do
 	write "$iosched/group_idle" 0
 	write "$iosched/slice_idle_us" 0
 	write "$iosched/group_idle_us" 0
-	write "$iosched/front_merges" 1
-	write "$iosched/back_seek_penalty" 0
+	if [ "$is_rotational" -eq 1 ]; then
+		write "$iosched/front_merges" 1
+	else
+		write "$iosched/front_merges" 0
+	fi
+	write "$iosched/back_seek_penalty" 1
+	write "$iosched/back_seek_max" 1048576
 	write "$iosched/low_latency" 1
 	write "$iosched/slice_async_rq" 2
-	write "$iosched/writes_starved" 2
-	write "$iosched/fore_timeout" 5
-	write "$iosched/back_timeout" 10
-	write "$iosched/timeout_sync" 10
-	write "$iosched/slice_async" 10
-	write "$iosched/slice_sync" 10
-	write "$iosched/async_depth" 24
+	write "$iosched/writes_starved" 4
+	write "$iosched/fore_timeout" 4
+	write "$iosched/back_timeout" 8
+	write "$iosched/timeout_sync" 8
+	write "$iosched/slice_async" 4
+	write "$iosched/slice_sync" 8
+	write "$iosched/slice_async_us" 4000
+	write "$iosched/slice_sync_us" 8000
+	write "$iosched/async_depth" 16
 	write "$iosched/io_threshold" 16
 	write "$iosched/quantum" 16
-	write "$iosched/fifo_batch" 16
-	write "$iosched/fifo_expire_async" 25
-	write "$iosched/read_expire" 25
-	write "$iosched/max_budget" 32
-	write "$iosched/fifo_expire_sync" 30
-	write "$iosched/target_latency" 40
-	write "$iosched/write_expire" 80
-	write "$iosched/aging_expire" 3000
-	write "$iosched/slice_async_us" 4000
-	write "$iosched/prio_aging_expire" 5000
-	write "$iosched/slice_sync_us" 8000
-	write "$iosched/target_latency_us" 30000
+	write "$iosched/fifo_batch" 8
+	write "$iosched/max_budget" 0
+	write "$iosched/fifo_expire_sync" 15
+	write "$iosched/fifo_expire_async" 30
+	write "$iosched/read_expire" 16
+	write "$iosched/write_expire" 64
+	write "$iosched/target_latency" 20
+	write "$iosched/target_latency_us" 20000
+	write "$iosched/aging_expire" 2000
+	write "$iosched/prio_aging_expire" 3000
 	write "$iosched/read_lat_nsec" 500000
 	write "$iosched/write_lat_nsec" 1000000
-	write "$iosched/back_seek_max" 1048576
 done
 
 write /sys/module/msm_thermal/core_control/enabled 1
