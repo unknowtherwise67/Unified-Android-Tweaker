@@ -160,6 +160,8 @@ settings put system thermal_limit_refresh_rate 0
 settings put global thermal_limit_refresh_rate 0
 
 # Doze
-settings put global device_idle_constants "inactive_to=0,sensing_to=0,locating_to=0,location_accuracy=20.0,motion_inactive_to=0,idle_after_inactive_to=0,idle_pending_to=30000,max_idle_pending_to=120000,idle_pending_factor=2.0,idle_to=1800000,max_idle_to=21600000,idle_factor=2.0,min_time_to_alarm=30000,max_temp_app_whitelist_duration=60000,mms_temp_app_whitelist_duration=60000,sms_temp_app_whitelist_duration=60000,notification_whitelist_duration=30000,light_after_inactive_to=0,light_pre_idle_to=0,light_idle_to=300000,light_max_idle_to=900000,light_idle_factor=2.0,quick_doze_delay_to=0"
-dumpsys deviceidle unforce 2>/dev/null
-dumpsys deviceidle enable all >/dev/null 2>&1
+dumpsys deviceidle unforce >/dev/null 2>&1
+dumpsys deviceidle disable all >/dev/null 2>&1
+dumpsys deviceidle disable light >/dev/null 2>&1
+dumpsys deviceidle disable deep >/dev/null 2>&1
+settings put global device_idle_constants "light_after_inactive_to=2592000000,light_pre_idle_to=2592000000,light_idle_to=1000,light_max_idle_to=1000,inactive_to=2592000000,sensing_to=0,locating_to=0,motion_inactive_to=2592000000,idle_after_inactive_to=2592000000,quick_doze_delay_to=2592000000,idle_to=1000,max_idle_to=1000,idle_factor=1.0,min_time_to_alarm=30000"
