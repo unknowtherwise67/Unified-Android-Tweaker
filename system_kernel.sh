@@ -7,17 +7,34 @@ write() {
 	fi
 }
 
-# Variables
 KVER=$(uname -r 2>/dev/null)
 K_MAJ=$(printf '%s' "$KVER" | cut -d. -f1 | tr -cd '0-9')
 K_MIN=$(printf '%s' "$KVER" | cut -d. -f2 | tr -cd '0-9')
 case "$K_MAJ" in ''|*[!0-9]*) K_MAJ=5 ;; esac
 case "$K_MIN" in ''|*[!0-9]*) K_MIN=10 ;; esac
 K_NUM=$((K_MAJ * 100 + K_MIN))
+API_LEVEL=$(getprop ro.build.version.sdk 2>/dev/null)
+case "$API_LEVEL" in ''|*[!0-9]*) API_LEVEL=0 ;; esac
+NCPU=$(nproc 2>/dev/null)
+[ -z "$NCPU" ] && NCPU=$(grep -c '^processor' /proc/cpuinfo 2>/dev/null)
+[ -z "$NCPU" ] || [ "$NCPU" -lt 1 ] && NCPU=8
+MAX_CPU_IDX=$((NCPU - 1))
+ALL_CPU_MASK=1
+i=0
+while [ "$i" -lt "$NCPU" ]; do
+	ALL_CPU_MASK=$((ALL_CPU_MASK * 2))
+	i=$((i + 1))
+done
+ALL_CPU_MASK=$((ALL_CPU_MASK - 1))
+[ "$ALL_CPU_MASK" -le 0 ] && ALL_CPU_MASK=255
+ALL_CPU_HEX=$(printf '%x' "$ALL_CPU_MASK" 2>/dev/null)
+[ -z "$ALL_CPU_HEX" ] && ALL_CPU_HEX="ff"
 
 # Device/Hardware/Kernel/Other
 write /sys/kernel/rcu_expedited 1
+write /sys/kernel/rcu_normal 0
 write /sys/module/rcutree/parameters/rcu_expedited 1
+write /sys/module/rcutree/parameters/rcu_normal 0
 write /sys/module/rcutree/parameters/rcu_idle_gp_delay 0
 write /sys/module/rcutree/parameters/rcu_idle_lazy_gp_delay 0
 write /sys/module/rcutree/parameters/kthread_prio 60
@@ -63,7 +80,9 @@ write /sys/kernel/ems/frt/enabled 1
 write /sys/module/workqueue/parameters/power_efficient 0
 write /sys/class/mmc_host/mmc0/clk_scaling/enable 1
 write /sys/class/mmc_host/mmc1/clk_scaling/enable 1
+write /sys/module/mmc_core/parameters/use_spi_crc 0
 write /sys/module/mmc_core/parameters/removable N
+write /sys/module/mmc_core/parameters/crc 0
 write /sys/module/sync/parameters/fsync_enabled 1
 write /sys/kernel/dyn_fsync/Dyn_fsync_active 1
 write /sys/kernel/oppo_display/LCM_CABC 0
@@ -85,11 +104,11 @@ write /sys/kernel/fast_charge/force_fast_charge 1
 write /sys/kernel/gbe/gbe_enable1 1
 write /sys/kernel/gbe/gbe_enable2 1
 write /sys/kernel/ged/hal/dcs_mode 1
-write /sys/module/ged/loading_base_dvfs_step 15
+write /sys/module/ged/loading_base_dvfs_step 25
 write /sys/module/ged/parameters/cpu_boost_policy 1
 write /sys/module/ged/parameters/ged_smart_boost 1
-write /sys/module/ged/parameters/gx_fb_dvfs_margin 30
-write /sys/module/ged/parameters/gx_tb_dvfs_margin 30
+write /sys/module/ged/parameters/gx_fb_dvfs_margin 40
+write /sys/module/ged/parameters/gx_tb_dvfs_margin 20
 write /sys/module/ged/parameters/target_t_cpu_remained 1000
 write /sys/module/ged/parameters/is_GED_KPI_enabled 1
 write /sys/module/ged/parameters/gpu_debug_enable 0
@@ -111,7 +130,7 @@ write /sys/module/ged/parameters/gx_force_cpu_boost 1
 write /sys/module/ged/parameters/enable_game_self_frc_detect 1
 write /sys/module/ged/parameters/ged_boost_enable 1
 write /sys/module/ged/parameters/gx_3D_benchmark_on 0
-write /sys/module/ged/parameters/gpu_dvfs_enable 0
+write /sys/module/ged/parameters/gpu_dvfs_enable 1
 write /proc/perfmgr/tchbst/user/usrtch/enable 1
 write /proc/perfmgr/tchbst/user/usrtch/touch_boost_opp 1
 write /proc/perfmgr/tchbst/user/usrtch/touch_boost_duration 100000000
@@ -119,13 +138,13 @@ write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_enable 1
 write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_up_loading 50
 write /proc/perfmgr/boost_ctrl/cpu_ctrl/cfp_down_loading 20
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_prefer_idle 1
-write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_boost 35
+write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_boost 25
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_boost 35
-write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_bg_boost 35
-write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_uclamp_min 256
-write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_min 256
-write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_min 256
-write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_bg_uclamp_min 0
+write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_bg_boost 0
+write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_uclamp_min 512
+write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_min 512
+write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_min 512
+write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_bg_uclamp_min 512
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_fg_uclamp_max 1024
 write /proc/perfmgr/boost_ctrl/eas_ctrl/perfserv_ta_uclamp_max 1024
@@ -136,7 +155,8 @@ done
 for tr_evt in \
 	/sys/kernel/tracing/events/sched/sched_boost_cpu/enable \
 	/sys/kernel/debug/tracing/events/sched/sched_boost_cpu/enable \
-	/sys/kernel/tracing/events/sched/sched_switch/enable; do
+	/sys/kernel/tracing/events/sched/sched_switch/enable \
+	/sys/kernel/debug/tracing/events/sched/sched_switch/enable; do
 	write "$tr_evt" 0
 done
 
@@ -175,8 +195,8 @@ Path="
 /sys/module/mtk_fpsgo/parameters/xgf_enable
 "
 for fpsgo in $Path; do
-	[ -w "$fpsgo" ] || continue
-	printf "0\n" > "$fpsgo" 2>/dev/null
+    [ -w "$fpsgo" ] || continue
+    printf "0\n" > "$fpsgo" 2>/dev/null
 done
 
 PPM_DIR="/proc/ppm"
@@ -184,29 +204,31 @@ POLICY_STATUS="$PPM_DIR/policy_status"
 PPM_ENABLED="$PPM_DIR/enabled"
 policy=""
 if [ -r "$POLICY_STATUS" ]; then
-	while IFS= read -r line; do
-		case "$line" in
-			*"["*"]"*"PPM_POLICY_"*)
-				idx="${line#*\[}"
-				idx="${idx%%\]*}"
-				case "$idx" in
-					''|*[!0-9]*) ;;
-					*) policy="$policy $idx" ;;
-				esac
-				;;
-		esac
-	done < "$POLICY_STATUS"
+    while IFS= read -r line; do
+        case "$line" in
+            *"["*"]"*"PPM_POLICY_"*)
+                idx="${line#*\[}"
+                idx="${idx%%\]*}"
+                case "$idx" in
+                    ''|*[!0-9]*)
+                        ;;
+                    *)
+                        policy="$policy $idx"
+                        ;;
+                esac
+                ;;
+        esac
+    done < "$POLICY_STATUS"
 fi
 if [ -w "$POLICY_STATUS" ] && [ -n "$policy" ]; then
-	for idx in $policy; do
-		echo "$idx 0" > "$POLICY_STATUS" 2>/dev/null || true
-	done
+    for idx in $policy; do
+        echo "$idx 0" > "$POLICY_STATUS" 2>/dev/null || true
+    done
 fi
 if [ -e "$PPM_ENABLED" ] && [ -w "$PPM_ENABLED" ]; then
-	echo "0" > "$PPM_ENABLED" 2>/dev/null || echo "disable" > "$PPM_ENABLED" 2>/dev/null || true
+    echo "0" > "$PPM_ENABLED" 2>/dev/null || echo "disable" > "$PPM_ENABLED" 2>/dev/null || true
 fi
 
-# Schedulers
 # Schedulers
 for sched in /proc/sys/kernel /sys/kernel/debug/sched
 do
@@ -507,7 +529,215 @@ if [ "$K_NUM" -ge 612 ] && [ -w /sys/kernel/sched_proxy_exec/enable ]; then
 fi
 
 # Memory
-write /sys/module/lowmemorykiller/parameters/oom_reaper 1
+TOTAL_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null)
+[ -z "$TOTAL_KB" ] || [ "$TOTAL_KB" -le 0 ] && TOTAL_KB=4194304
+
+ZRAM_KB=0
+for z in /sys/block/zram*/disksize; do
+	[ -r "$z" ] || continue
+	sz=$(cat "$z" 2>/dev/null)
+	case "$sz" in
+		''|*[!0-9]*) continue ;;
+	esac
+	if [ "$sz" -gt 0 ]; then
+		if [ "$sz" -ge 1048576 ]; then
+			ZRAM_KB=$((ZRAM_KB + sz / 1024))
+		else
+			ZRAM_KB=$((ZRAM_KB + sz))
+		fi
+	fi
+done
+
+SWAP_TOTAL_KB=$(awk '/^SwapTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null)
+[ -z "$SWAP_TOTAL_KB" ] && SWAP_TOTAL_KB=0
+[ "$ZRAM_KB" -eq 0 ] && [ "$SWAP_TOTAL_KB" -gt 0 ] && ZRAM_KB="$SWAP_TOTAL_KB"
+
+HAS_PSI=0
+PSI_SOME_AVG10=0
+PSI_FULL_AVG10=0
+PSI_FULL_TOTAL_MS=0
+
+if [ -r /proc/pressure/memory ]; then
+	HAS_PSI=1
+	PSI_SOME_AVG10=$(awk -F'[= ]' '/^some / {for (i=1;i<=NF;i++) if ($i=="avg10") {gsub(/\./,"",$(i+1)); print $(i+1)+0; exit}}' /proc/pressure/memory 2>/dev/null)
+	PSI_FULL_AVG10=$(awk -F'[= ]' '/^full / {for (i=1;i<=NF;i++) if ($i=="avg10") {gsub(/\./,"",$(i+1)); print $(i+1)+0; exit}}' /proc/pressure/memory 2>/dev/null)
+	PSI_FULL_TOTAL_MS=$(awk -F'[= ]' '/^full / {for (i=1;i<=NF;i++) if ($i=="total") {print $(i+1)+0; exit}}' /proc/pressure/memory 2>/dev/null)
+	[ -z "$PSI_SOME_AVG10" ] && PSI_SOME_AVG10=0
+	[ -z "$PSI_FULL_AVG10" ] && PSI_FULL_AVG10=0
+	[ -z "$PSI_FULL_TOTAL_MS" ] && PSI_FULL_TOTAL_MS=0
+fi
+
+ZRAM_RATIO=0
+[ "$TOTAL_KB" -gt 0 ] && ZRAM_RATIO=$(( (ZRAM_KB * 100) / TOTAL_KB ))
+
+SWAPPINESS_MAX=100
+if [ "$ZRAM_KB" -gt 0 ]; then
+	_ORIG_SWAP=$(cat /proc/sys/vm/swappiness 2>/dev/null)
+	for value_cand in 165 120 100 80; do
+		write /proc/sys/vm/swappiness "$value_cand"
+		_cur=$(cat /proc/sys/vm/swappiness 2>/dev/null)
+		if [ "$_cur" = "$value_cand" ]; then
+			SWAPPINESS_MAX="$value_cand"
+			break
+		fi
+	done
+	[ -n "$_ORIG_SWAP" ] && write /proc/sys/vm/swappiness "$_ORIG_SWAP"
+
+	SWAPPINESS=100
+	[ "$ZRAM_RATIO" -ge 50 ] && SWAPPINESS=120
+	[ "$ZRAM_RATIO" -ge 75 ] && SWAPPINESS=165
+	if [ "$PSI_FULL_AVG10" -ge 400 ]; then
+		SWAPPINESS=80
+	elif [ "$PSI_FULL_AVG10" -ge 200 ]; then
+		SWAPPINESS=95
+	fi
+	[ "$SWAPPINESS" -gt "$SWAPPINESS_MAX" ] && SWAPPINESS="$SWAPPINESS_MAX"
+	SWAP_UTIL_MAX=98
+else
+	SWAPPINESS=15
+	SWAP_UTIL_MAX=0
+fi
+
+EFF_KB="$TOTAL_KB"
+if [ "$ZRAM_KB" -gt 0 ]; then
+	ZRAM_WEIGHT_DEN=2
+	[ "$PSI_FULL_AVG10" -ge 200 ] && ZRAM_WEIGHT_DEN=4
+	EFF_KB=$((TOTAL_KB + (ZRAM_KB / ZRAM_WEIGHT_DEN)))
+fi
+
+MIN_FREE_KB=$((EFF_KB / 256))
+[ "$MIN_FREE_KB" -lt 6144 ] && MIN_FREE_KB=6144
+[ "$MIN_FREE_KB" -gt 49152 ] && MIN_FREE_KB=49152
+if [ "$PSI_FULL_AVG10" -ge 300 ]; then
+	MIN_FREE_KB=$((MIN_FREE_KB + MIN_FREE_KB / 4))
+	[ "$MIN_FREE_KB" -gt 65536 ] && MIN_FREE_KB=65536
+fi
+
+EXTRA_FREE_KB=$((MIN_FREE_KB / 3))
+[ "$EXTRA_FREE_KB" -lt 2048 ] && EXTRA_FREE_KB=2048
+
+USER_RESERVE_KB=$((TOTAL_KB / 96))
+[ "$USER_RESERVE_KB" -lt 16384 ] && USER_RESERVE_KB=16384
+[ "$USER_RESERVE_KB" -gt 131072 ] && USER_RESERVE_KB=131072
+
+WATERMARK_SCALE=25
+[ "$PSI_SOME_AVG10" -ge 500 ] && WATERMARK_SCALE=35
+[ "$PSI_FULL_AVG10" -ge 250 ] && WATERMARK_SCALE=50
+
+VFS_CACHE_PRESSURE=15
+[ "$PSI_FULL_AVG10" -ge 300 ] && VFS_CACHE_PRESSURE=25
+[ "$PSI_FULL_AVG10" -ge 600 ] && VFS_CACHE_PRESSURE=40
+
+K_MAJ=$(awk -F'[. -]' '{print $1+0; exit}' /proc/version 2>/dev/null)
+K_MIN=$(awk -F'[. -]' '{print $2+0; exit}' /proc/version 2>/dev/null)
+K_NUM=$(( ${K_MAJ:-0} * 100 + ${K_MIN:-0} ))
+
+for sf in /sys/kernel/debug/sched/features /d/sched/features; do
+	[ -w "$sf" ] || continue
+	write "$sf" NO_PLACE_DEADLINE_INITIAL
+	[ "$K_NUM" -ge 612 ] && write "$sf" DELAY_NODE_DEQUEUE
+done
+
+if [ "$K_NUM" -ge 612 ] && [ -w /sys/kernel/sched_proxy_exec/enable ]; then
+	IFS= read -r _pe < /sys/kernel/sched_proxy_exec/enable 2>/dev/null
+	[ "$_pe" = "0" ] && write /sys/kernel/sched_proxy_exec/enable 1
+fi
+
+write /proc/sys/vm/compaction_proactiveness 5
+write /proc/sys/vm/page_lock_unfairness 1
+write /proc/sys/vm/unprivileged_userfaultfd 0
+write /proc/sys/vm/admin_reserve_kbytes 8192
+write /proc/sys/vm/block_dump 0
+write /proc/sys/vm/compact_unevictable_allowed 1
+write /proc/sys/vm/dirty_background_bytes 0
+write /proc/sys/vm/dirty_background_ratio 15
+write /proc/sys/vm/dirty_bytes 0
+write /proc/sys/vm/dirty_expire_centisecs 6000
+write /proc/sys/vm/dirty_ratio 40
+write /proc/sys/vm/dirty_writeback_centisecs 1500
+write /proc/sys/vm/dirtytime_expire_seconds 43200
+write /proc/sys/vm/extfrag_threshold 500
+write /proc/sys/vm/extra_free_kbytes "$EXTRA_FREE_KB"
+write /proc/sys/vm/kswapd_threads 1
+write /proc/sys/vm/laptop_mode 0
+write /proc/sys/vm/legacy_va_layout 0
+write /proc/sys/vm/lowmem_reserve_ratio "32 32 1 0"
+write /proc/sys/vm/max_map_count 262144
+write /proc/sys/vm/min_free_kbytes "$MIN_FREE_KB"
+write /proc/sys/vm/mmap_min_addr 32768
+write /proc/sys/vm/mmap_readaround_limit 16
+write /proc/sys/vm/oom_dump_tasks 0
+write /proc/sys/vm/oom_kill_allocating_task 0
+write /proc/sys/vm/overcommit_kbytes 0
+write /proc/sys/vm/overcommit_memory 0
+write /proc/sys/vm/overcommit_ratio 50
+write /proc/sys/vm/page-cluster 0
+write /proc/sys/vm/panic_on_oom 0
+write /proc/sys/vm/percpu_pagelist_fraction 8
+write /proc/sys/vm/reap_mem_on_sigkill 1
+write /proc/sys/vm/stat_interval 10
+write /proc/sys/vm/swap_ratio 80
+write /proc/sys/vm/swap_ratio_enable 1
+write /proc/sys/vm/swappiness "$SWAPPINESS"
+write /proc/sys/vm/user_reserve_kbytes "$USER_RESERVE_KB"
+write /proc/sys/vm/vfs_cache_pressure "$VFS_CACHE_PRESSURE"
+write /proc/sys/vm/want_old_faultaround_pte 0
+write /proc/sys/vm/watermark_boost_factor 0
+write /proc/sys/vm/watermark_scale_factor "$WATERMARK_SCALE"
+write /proc/sys/vm/drop_caches 0
+
+if command -v resetprop >/dev/null 2>&1; then
+	resetprop ro.lmk.low 1001
+	resetprop ro.lmk.medium 1001
+	resetprop ro.lmk.critical 999
+	resetprop ro.lmk.critical_upgrade true
+	resetprop ro.lmk.upgrade_pressure 99
+	resetprop ro.lmk.downgrade_pressure 99
+	resetprop ro.lmk.swap_util_max "$SWAP_UTIL_MAX"
+	resetprop ro.lmk.kill_heaviest_task false
+
+	if [ "$HAS_PSI" -eq 1 ]; then
+		PARTIAL_MS=1200
+		COMPLETE_MS=4500
+		THRASH_LIMIT=95
+		THRASH_DECAY=15
+		if [ "$PSI_FULL_AVG10" -ge 500 ] || [ "$PSI_FULL_TOTAL_MS" -ge 500000 ]; then
+			PARTIAL_MS=650
+			COMPLETE_MS=2400
+			THRASH_LIMIT=88
+			THRASH_DECAY=25
+		elif [ "$PSI_FULL_AVG10" -ge 250 ] || [ "$PSI_SOME_AVG10" -ge 800 ]; then
+			PARTIAL_MS=900
+			COMPLETE_MS=3200
+			THRASH_LIMIT=92
+			THRASH_DECAY=20
+		fi
+
+		resetprop ro.lmk.use_psi true
+		resetprop ro.lmk.psi_partial_stall_ms "$PARTIAL_MS"
+		resetprop ro.lmk.psi_complete_stall_ms "$COMPLETE_MS"
+		resetprop ro.lmk.thrashing_limit "$THRASH_LIMIT"
+		resetprop ro.lmk.thrashing_limit_decay "$THRASH_DECAY"
+	else
+		resetprop ro.lmk.use_psi false
+		resetprop ro.lmk.psi_partial_stall_ms 0
+		resetprop ro.lmk.psi_complete_stall_ms 0
+	fi
+fi
+
+if [ -w /sys/module/lowmemorykiller/parameters/minfree ]; then
+	SLOT1=$((EFF_KB / 16 / 1024))
+	[ "$SLOT1" -lt 16 ] && SLOT1=16
+	[ "$SLOT1" -gt 128 ] && SLOT1=128
+	if [ "$PSI_FULL_AVG10" -ge 400 ]; then
+		SLOT1=$((SLOT1 + SLOT1 / 2))
+	fi
+	MINFREE_VAL=$(printf '%s,%s,%s,%s,%s,%s' \
+		$((SLOT1 * 6)) $((SLOT1 * 5)) $((SLOT1 * 4)) $((SLOT1 * 3)) $((SLOT1 * 2)) "$SLOT1")
+	write /sys/module/lowmemorykiller/parameters/minfree "$MINFREE_VAL"
+fi
+
+write /sys/module/lowmemorykiller/parameters/oom_reaper 0
 write /sys/module/lowmemorykiller/parameters/lmk_fast_run 0
 write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 0
 write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
@@ -589,15 +819,10 @@ for dev_dir in /sys/block/*; do
 	write "$iosched/write_lat_nsec" 1000000
 done
 
-write /sys/module/msm_thermal/core_control/enabled 1
-write /sys/module/msm_thermal/vdd_restriction/enabled 1
-write /sys/module/msm_thermal/vdd_mx/enabled 1
-write /sys/module/msm_thermal/parameters/enabled Y
-
 write /sys/kernel/gpu/boost 1
 write /sys/kernel/gpu/gpu_max_clock 0
 write /proc/mali/always_on 1
-write /proc/mali/dvfs_enable 0
+write /proc/mali/dvfs_enable 1
 write /sys/class/kgsl/kgsl-3d0/force_bus_on 1
 write /sys/class/kgsl/kgsl-3d0/force_clk_on 1
 write /sys/class/kgsl/kgsl-3d0/force_rail_on 1
@@ -663,6 +888,15 @@ do
     write "$pwrlevel" 30
 done
 
+write /sys/module/cpu_boost/parameters/input_boost_ms 80
+write /sys/module/cpu_boost/parameters/sched_boost_on_input 1
+write /sys/module/cpu_boost/parameters/dynamic_stune_boost 20
+
+for input_boost_freq in /sys/module/cpu_boost/parameters/input_boost_freq*
+do
+    write "$input_boost_freq" 1500000
+done
+
 for core_ctl in /sys/*/system/cpu/*/core_ctl/
 do
 	write "$core_ctl/max_cpus" 1
@@ -686,6 +920,21 @@ do
 	write "$core_ctl/nr_prev_assist_thresh" 2
 	write "$core_ctl/nr_prev_assist_thresh" 1
 	write "$core_ctl/nr_prev_assist_thresh" 0
+done
+
+for cpuset in /dev/cpuset/*
+do
+    write "$cpuset/cpus" 0-1
+    write "$cpuset/cpus" 0-2
+    write "$cpuset/cpus" 0-3
+    write "$cpuset/cpus" 0-4
+    write "$cpuset/cpus" 0-5
+    write "$cpuset/cpus" 0-6
+    write "$cpuset/cpus" 0-7
+    write "$cpuset/cpus" 0-8
+    write "$cpuset/cpus" 0-9
+    write "$cpuset/cpus" 0-10
+    write "$cpuset/cpus" 0-11
 done
 
 for stune in /dev/stune/* /dev/cpuctl/*
@@ -720,105 +969,90 @@ do
 	write "$stune/cpu.shares" 1024
 done
 
-write /proc/sys/kernel/sched_util_clamp_min 256
+write /proc/sys/kernel/sched_util_clamp_min 512
 write /proc/sys/kernel/sched_util_clamp_max 1024
-write /proc/sys/kernel/sched_util_clamp_min_rt_default 256
-
-for cpuset in /dev/cpuset/*
-do
-    write "$cpuset/cpus" 0-1
-    write "$cpuset/cpus" 0-2
-    write "$cpuset/cpus" 0-3
-    write "$cpuset/cpus" 0-4
-    write "$cpuset/cpus" 0-5
-    write "$cpuset/cpus" 0-6
-    write "$cpuset/cpus" 0-7
-    write "$cpuset/cpus" 0-8
-    write "$cpuset/cpus" 0-9
-    write "$cpuset/cpus" 0-10
-    write "$cpuset/cpus" 0-11
-done
+write /proc/sys/kernel/sched_util_clamp_min_rt_default 512
 
 for governor in /sys/*/system/cpu/*/cpufreq/* /sys/*/system/cpu/cpufreq/* /sys/*/system/cpu/cpufreq/policy*/*
 do
-		write "$governor/boost" 1
-		write "$governor/pl" 1
-		write "$governor/hispeed_freq" 0
-		write "$governor/freq_step" 35
-		write "$governor/fastlane" 1
-		write "$governor/fast_ramp_down" 0
-		write "$governor/enforced_mode" 0
-		write "$governor/powersave_bias" 0
-		write "$governor/max_freq_hysteresis" 0
-		write "$governor/align_freq" 1
-		write "$governor/latency_weight" 1000
-		write "$governor/rtg_boost_freq" 0
-		write "$governor/silver_rtg_boost_freq" 0
-		write "$governor/gold_rtg_boost_freq" 0
-		write "$governor/prime_rtg_boost_freq" 0
-		write "$governor/exp_util" 1
-		write "$governor/use_pelt" 0
-		write "$governor/adaptive_low_freq" 0
-		write "$governor/adaptive_high_freq" 0
-		write "$governor/target_load_1" 55
-		write "$governor/target_load_2" 70
-		write "$governor/bit_shift1" 4
-		write "$governor/bit_shift1_2" 5
-		write "$governor/bit_shift2" 6
-		write "$governor/freq_limit" 0
-		write "$governor/slack_timer" 5000
-		write "$governor/predl" 1
-		write "$governor/predictive_load" 1
-		write "$governor/input_boost" 1
-		write "$governor/input_boost_ms" 80
-		write "$governor/boost_ms" 120
-		write "$governor/boostpulse" 1
-		write "$governor/boostpulse_duration" 80000
-		write "$governor/use_sched_load" 1
-		write "$governor/use_migration_notif" 1
-		write "$governor/enable_prediction" 1
-		write "$governor/align_windows" 1
-		write "$governor/ignore_nice_load" 0
-		write "$governor/sched_upmigrate_min_nice" 0
-		write "$governor/sched_freq_inc_notify" 100000
-		write "$governor/sched_freq_dec_notify" 500000
-		write "$governor/freq_inc_notify" 100000
-		write "$governor/freq_dec_notify" 500000
-		write "$governor/two_phase_freq" 0
-		write "$governor/screen_off_maxfreq" 0
-		write "$governor/xp_enable" 0
-		write "$governor/strict_tier" 0
-		write "$governor/io_is_busy" 1
-		write "$governor/iowait_boost_enable" 1
-		write "$governor/timer_slack" 5000
-		write "$governor/up_threshold" 60
-		write "$governor/down_differential" 25
-		write "$governor/go_hispeed_load" 65
-		write "$governor/hispeed_load" 65
-		write "$governor/target_loads" "55 1200000:65 1600000:75 1800000:80"
-		write "$governor/target_load_shift" 5
-		write "$governor/target_load_thresh" 65
-		write "$governor/up_threshold_any_cpu_load" 60
-		write "$governor/up_threshold_multi_core" 65
-		write "$governor/down_threshold_multi_core" 45
-		write "$governor/single_enter_load" 55
-		write "$governor/single_exit_load" 85
-		write "$governor/multi_enter_load" 65
-		write "$governor/multi_exit_load" 90
-		write "$governor/timer_rate" 4000
-		write "$governor/sampling_rate" 4000
-		write "$governor/sampling_rate_min" 4000
-		write "$governor/sampling_down_factor" 1
-		write "$governor/min_sample_time" 15000
-		write "$governor/up_rate_limit_us" 200
-		write "$governor/down_rate_limit_us" 20000
-		write "$governor/downrate_limit_us" 20000
-		write "$governor/rate_limit_us" 200
-		write "$governor/up_throttle_nsec" 200000
-		write "$governor/down_throttle_nsec" 15000000
-		write "$governor/above_hispeed_delay" "0 1200000:0 1800000:5000"
-		write "$governor/single_enter_time" 1000
-		write "$governor/single_exit_time" 35000
-		write "$governor/multi_enter_time" 1500
-		write "$governor/multi_exit_time" 35000
+	write "$governor/boost" 1
+	write "$governor/pl" 1
+	write "$governor/hispeed_freq" 0
+	write "$governor/freq_step" 35
+	write "$governor/fastlane" 1
+	write "$governor/fast_ramp_down" 0
+	write "$governor/enforced_mode" 0
+	write "$governor/powersave_bias" 0
+	write "$governor/max_freq_hysteresis" 0
+	write "$governor/align_freq" 1
+	write "$governor/latency_weight" 1000
+	write "$governor/rtg_boost_freq" 0
+	write "$governor/silver_rtg_boost_freq" 0
+	write "$governor/gold_rtg_boost_freq" 0
+	write "$governor/prime_rtg_boost_freq" 0
+	write "$governor/exp_util" 1
+	write "$governor/use_pelt" 0
+	write "$governor/adaptive_low_freq" 0
+	write "$governor/adaptive_high_freq" 0
+	write "$governor/target_load_1" 55
+	write "$governor/target_load_2" 70
+	write "$governor/bit_shift1" 4
+	write "$governor/bit_shift1_2" 5
+	write "$governor/bit_shift2" 6
+	write "$governor/freq_limit" 0
+	write "$governor/slack_timer" 5000
+	write "$governor/predl" 1
+	write "$governor/predictive_load" 1
+	write "$governor/input_boost" 1
+	write "$governor/input_boost_ms" 80
+	write "$governor/boost_ms" 120
+	write "$governor/boostpulse" 1
+	write "$governor/boostpulse_duration" 80000
+	write "$governor/use_sched_load" 1
+	write "$governor/use_migration_notif" 1
+	write "$governor/enable_prediction" 1
+	write "$governor/align_windows" 1
+	write "$governor/ignore_nice_load" 0
+	write "$governor/sched_upmigrate_min_nice" 0
+	write "$governor/sched_freq_inc_notify" 100000
+	write "$governor/sched_freq_dec_notify" 500000
+	write "$governor/freq_inc_notify" 100000
+	write "$governor/freq_dec_notify" 500000
+	write "$governor/two_phase_freq" 0
+	write "$governor/screen_off_maxfreq" 0
+	write "$governor/xp_enable" 0
+	write "$governor/strict_tier" 0
+	write "$governor/io_is_busy" 1
+	write "$governor/iowait_boost_enable" 1
+	write "$governor/timer_slack" 5000
+	write "$governor/up_threshold" 60
+	write "$governor/down_differential" 25
+	write "$governor/go_hispeed_load" 65
+	write "$governor/hispeed_load" 65
+	write "$governor/target_loads" "55 1200000:65 1600000:75 1800000:80"
+	write "$governor/target_load_shift" 5
+	write "$governor/target_load_thresh" 65
+	write "$governor/up_threshold_any_cpu_load" 60
+	write "$governor/up_threshold_multi_core" 65
+	write "$governor/down_threshold_multi_core" 45
+	write "$governor/single_enter_load" 55
+	write "$governor/single_exit_load" 85
+	write "$governor/multi_enter_load" 65
+	write "$governor/multi_exit_load" 90
+	write "$governor/timer_rate" 4000
+	write "$governor/sampling_rate" 4000
+	write "$governor/sampling_rate_min" 4000
+	write "$governor/sampling_down_factor" 1
+	write "$governor/min_sample_time" 15000
+	write "$governor/up_rate_limit_us" 200
+	write "$governor/down_rate_limit_us" 20000
+	write "$governor/downrate_limit_us" 20000
+	write "$governor/rate_limit_us" 200
+	write "$governor/up_throttle_nsec" 200000
+	write "$governor/down_throttle_nsec" 15000000
+	write "$governor/above_hispeed_delay" "0 1200000:0 1800000:5000"
+	write "$governor/single_enter_time" 1000
+	write "$governor/single_exit_time" 35000
+	write "$governor/multi_enter_time" 1500
+	write "$governor/multi_exit_time" 35000
 done
