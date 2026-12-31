@@ -507,135 +507,10 @@ if [ "$K_NUM" -ge 612 ] && [ -w /sys/kernel/sched_proxy_exec/enable ]; then
 fi
 
 # Memory
-mem_total_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
-swap_total_kb=$(awk '/^SwapTotal:/ {print $2}' /proc/meminfo)
-[ -n "$mem_total_kb" ] && [ "$mem_total_kb" -gt 0 ] || exit 0
-: "${swap_total_kb:=0}"
-
-mem_mb=$((mem_total_kb / 1024))
-swap_mb=$((swap_total_kb / 1024))
-nproc=$(nproc 2>/dev/null || grep -c '^processor' /proc/cpuinfo 2>/dev/null || echo 1)
-[ "$nproc" -lt 1 ] && nproc=1
-
-if [ "$mem_mb" -le 2048 ]; then
-    tier="1"
-elif [ "$mem_mb" -le 6144 ]; then
-    tier="2"
-elif [ "$mem_mb" -le 24576 ]; then
-    tier="3"
-else
-    tier="4"
-fi
-
-min_free_kb=$((mem_total_kb / 128))
-[ "$min_free_kb" -lt 4096 ] && min_free_kb=4096
-[ "$min_free_kb" -gt 262144 ] && min_free_kb=262144
-
-extra_free_kb=$((min_free_kb * 3 / 2))
-[ "$extra_free_kb" -gt 524288 ] && extra_free_kb=524288
-
-admin_reserve_kb=$((mem_total_kb / 256))
-[ "$admin_reserve_kb" -lt 2048 ] && admin_reserve_kb=2048
-[ "$admin_reserve_kb" -gt 65536 ] && admin_reserve_kb=65536
-
-user_reserve_kb=$((mem_total_kb / 64))
-[ "$user_reserve_kb" -lt 16384 ] && user_reserve_kb=16384
-[ "$user_reserve_kb" -gt 524288 ] && user_reserve_kb=524288
-
-if [ "$swap_total_kb" -le 0 ]; then
-    page_cluster=0
-    swappiness=10
-else
-    ratio_permille=$((swap_total_kb * 1000 / mem_total_kb))
-    case "$tier" in
-        1) page_cluster=0; swappiness=60 ;;
-        2) page_cluster=1; swappiness=80 ;;
-        3) page_cluster=1; swappiness=65 ;;
-        *) page_cluster=2; swappiness=50 ;;
-    esac
-    if [ "$ratio_permille" -gt 1200 ]; then
-        swappiness=$((swappiness + 15))
-    elif [ "$ratio_permille" -lt 300 ]; then
-        swappiness=$((swappiness - 15))
-    fi
-    [ "$swappiness" -lt 5 ] && swappiness=5
-    [ "$swappiness" -gt 100 ] && swappiness=100
-fi
-
-case "$tier" in
-    1) dirty_bg=3; dirty_max=10; vfs_cache=100; compact_proact=10; watermark_scale=150 ;;
-    2) dirty_bg=5; dirty_max=15; vfs_cache=85;  compact_proact=20; watermark_scale=125 ;;
-    3) dirty_bg=5; dirty_max=20; vfs_cache=75;  compact_proact=20; watermark_scale=100 ;;
-    *) dirty_bg=3; dirty_max=10; vfs_cache=70;  compact_proact=15; watermark_scale=75  ;;
-esac
-
-kswapd_threads=$((nproc / 4))
-[ "$kswapd_threads" -lt 1 ] && kswapd_threads=1
-[ "$kswapd_threads" -gt 4 ] && kswapd_threads=4
-
-write /proc/sys/vm/min_free_kbytes "$min_free_kb"
-write /proc/sys/vm/extra_free_kbytes "$extra_free_kb"
-write /proc/sys/vm/admin_reserve_kbytes "$admin_reserve_kb"
-write /proc/sys/vm/user_reserve_kbytes "$user_reserve_kb"
-write /proc/sys/vm/watermark_scale_factor "$watermark_scale"
-write /proc/sys/vm/watermark_boost_factor 0
-write /proc/sys/vm/compaction_proactiveness "$compact_proact"
-write /proc/sys/vm/compact_unevictable_allowed 1
-write /proc/sys/vm/page_lock_unfairness 1
-write /proc/sys/vm/extfrag_threshold 500
-write /proc/sys/vm/kswapd_threads "$kswapd_threads"
-write /proc/sys/vm/percpu_pagelist_fraction 8
-write /proc/sys/vm/reap_mem_on_sigkill 1
-write /proc/sys/vm/stat_interval 10
-write /proc/sys/vm/vfs_cache_pressure "$vfs_cache"
-write /proc/sys/vm/dirty_background_bytes 0
-write /proc/sys/vm/dirty_bytes 0
-write /proc/sys/vm/dirty_background_ratio "$dirty_bg"
-write /proc/sys/vm/dirty_ratio "$dirty_max"
-write /proc/sys/vm/dirty_expire_centisecs 1500
-write /proc/sys/vm/dirty_writeback_centisecs 500
-write /proc/sys/vm/dirtytime_expire_seconds 43200
-write /proc/sys/vm/laptop_mode 0
-write /proc/sys/vm/drop_caches 0
-write /proc/sys/vm/page-cluster "$page_cluster"
-write /proc/sys/vm/swappiness "$swappiness"
-write /proc/sys/vm/mmap_readaround_limit 16
-write /proc/sys/vm/max_map_count 262144
-write /proc/sys/vm/mmap_min_addr 32768
-write /proc/sys/vm/unprivileged_userfaultfd 0
-write /proc/sys/vm/overcommit_memory 0
-write /proc/sys/vm/overcommit_ratio 50
-write /proc/sys/vm/overcommit_kbytes 0
-write /proc/sys/vm/oom_dump_tasks 0
-write /proc/sys/vm/oom_kill_allocating_task 0
-write /proc/sys/vm/panic_on_oom 0
-write /proc/sys/vm/block_dump 0
-
-if [ -e /proc/sys/vm/lowmem_reserve_ratio ]; then
-    cur_lrr=$(cat /proc/sys/vm/lowmem_reserve_ratio 2>/dev/null)
-    cnt=$(echo "$cur_lrr" | wc -w)
-    if [ "$cnt" -eq 4 ]; then
-        write /proc/sys/vm/lowmem_reserve_ratio "32 32 1 0"
-    fi
-fi
-
-if [ -w /sys/module/lowmemorykiller/parameters/minfree ]; then
-    total_pages=$((mem_total_kb / 4))
-    p0=$((total_pages * 2 / 100))
-    p1=$((total_pages * 4 / 100))
-    p2=$((total_pages * 6 / 100))
-    p3=$((total_pages * 8 / 100))
-    p4=$((total_pages * 12 / 100))
-    p5=$((total_pages * 16 / 100))
-    write /sys/module/lowmemorykiller/parameters/minfree "${p0},${p1},${p2},${p3},${p4},${p5}"
-fi
+write /sys/module/lowmemorykiller/parameters/oom_reaper 1
+write /sys/module/lowmemorykiller/parameters/lmk_fast_run 0
+write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 0
 write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
-
-if [ -e /sys/kernel/mm/lru_gen/enabled ]; then
-    write /sys/kernel/mm/lru_gen/enabled "y"
-    write /sys/kernel/mm/lru_gen/enabled "0x0007"
-    write /sys/kernel/mm/lru_gen/min_ttl_ms 1000
-fi
 
 # CPU/GPU/IO
 for dev_dir in /sys/block/*; do
@@ -657,8 +532,8 @@ for dev_dir in /sys/block/*; do
 	if [ "$is_rotational" -eq 1 ]; then
 		write "$queue/rotational" 1
 		write "$queue/nomerges" 2
-		write "$queue/nr_requests" 512
-		write "$queue/read_ahead_kb" 1024
+		write "$queue/nr_requests" 128
+		write "$queue/read_ahead_kb" 512
 		write "$queue/max_sectors_kb" 128
 		write "$queue/max_sectors_kb" 256
 		write "$queue/max_sectors_kb" 512
@@ -666,8 +541,8 @@ for dev_dir in /sys/block/*; do
 	else
 		write "$queue/rotational" 0
 		write "$queue/nomerges" 0
-		write "$queue/nr_requests" 128
-		write "$queue/read_ahead_kb" 128
+		write "$queue/nr_requests" 4
+		write "$queue/read_ahead_kb" 4
 		write "$queue/max_sectors_kb" 128
 		write "$queue/max_sectors_kb" 256
 		write "$queue/max_sectors_kb" 512
