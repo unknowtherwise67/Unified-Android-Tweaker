@@ -529,111 +529,11 @@ if [ "$K_NUM" -ge 612 ] && [ -w /sys/kernel/sched_proxy_exec/enable ]; then
 fi
 
 # Memory
-mem_total_kb=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
-[ -n "$mem_total_kb" ] && [ "$mem_total_kb" -gt 0 ] || exit 1
-
-zram_disk_kb=0
-if [ -r /sys/block/zram0/disksize ]; then
-    zram_bytes=$(cat /sys/block/zram0/disksize 2>/dev/null)
-    case "$zram_bytes" in
-        ''|*[!0-9]*) zram_bytes=0 ;;
-    esac
-    zram_disk_kb=$((zram_bytes / 1024))
-fi
-
-swap_active_kb=$(awk 'NR>1 {sum += $3} END {print sum+0}' /proc/swaps 2>/dev/null)
-has_swap=0
-if [ "$swap_active_kb" -gt 0 ] || [ "$zram_disk_kb" -gt 0 ]; then
-    has_swap=1
-fi
-
-min_free_kb=$((mem_total_kb / 200))
-[ "$min_free_kb" -lt 16384 ] && min_free_kb=16384
-[ "$min_free_kb" -gt 131072 ] && min_free_kb=131072
-extra_free_kb=$((mem_total_kb * 3 / 400))
-[ "$extra_free_kb" -lt 24576 ] && extra_free_kb=24576
-[ "$extra_free_kb" -gt 196608 ] && extra_free_kb=196608
-admin_reserve_kb=$((mem_total_kb / 512))
-[ "$admin_reserve_kb" -lt 8192 ] && admin_reserve_kb=8192
-[ "$admin_reserve_kb" -gt 65536 ] && admin_reserve_kb=65536
-user_reserve_kb=$((mem_total_kb / 32))
-[ "$user_reserve_kb" -lt 65536 ] && user_reserve_kb=65536
-[ "$user_reserve_kb" -gt 524288 ] && user_reserve_kb=524288
-orig_swappiness=$(cat /proc/sys/vm/swappiness 2>/dev/null)
-target_swappiness=60
-
-if [ "$has_swap" -eq 1 ]; then
-    if write /proc/sys/vm/swappiness 130; then
-        target_swappiness=100
-    else
-        target_swappiness=85
-    fi
-else
-    target_swappiness=10
-fi
-[ -n "$orig_swappiness" ] && write /proc/sys/vm/swappiness "$orig_swappiness"
-
-write /proc/sys/vm/min_free_kbytes "$min_free_kb"
-write /proc/sys/vm/extra_free_kbytes "$extra_free_kb"
-write /proc/sys/vm/admin_reserve_kbytes "$admin_reserve_kb"
-write /proc/sys/vm/user_reserve_kbytes "$user_reserve_kb"
-write /proc/sys/vm/swappiness "$target_swappiness"
-write /proc/sys/vm/vfs_cache_pressure 60
-write /proc/sys/vm/dirty_background_bytes 0
-write /proc/sys/vm/dirty_bytes 0
-write /proc/sys/vm/dirty_background_ratio 5
-write /proc/sys/vm/dirty_ratio 15
-write /proc/sys/vm/dirty_expire_centisecs 1500
-write /proc/sys/vm/dirty_writeback_centisecs 500
-write /proc/sys/vm/dirtytime_expire_seconds 43200
-write /proc/sys/vm/compaction_proactiveness 20
-write /proc/sys/vm/compact_unevictable_allowed 1
-write /proc/sys/vm/extfrag_threshold 500
-write /proc/sys/vm/page_lock_unfairness 1
-write /proc/sys/vm/watermark_boost_factor 0
-write /proc/sys/vm/watermark_scale_factor 125
-
-if [ "$zram_disk_kb" -gt 0 ]; then
-    write /proc/sys/vm/page-cluster 0
-else
-    write /proc/sys/vm/page-cluster 3
-fi
-
-write /proc/sys/vm/block_dump 0
-write /proc/sys/vm/laptop_mode 0
-write /proc/sys/vm/legacy_va_layout 0
-write /proc/sys/vm/lowmem_reserve_ratio "32 32 1 0"
-write /proc/sys/vm/max_map_count 262144
-write /proc/sys/vm/mmap_min_addr 32768
-write /proc/sys/vm/mmap_readaround_limit 16
-write /proc/sys/vm/oom_dump_tasks 0
-write /proc/sys/vm/oom_kill_allocating_task 0
-write /proc/sys/vm/panic_on_oom 0
-write /proc/sys/vm/overcommit_kbytes 0
-write /proc/sys/vm/overcommit_memory 0
-write /proc/sys/vm/overcommit_ratio 50
-write /proc/sys/vm/percpu_pagelist_fraction 8
-write /proc/sys/vm/reap_mem_on_sigkill 1
-write /proc/sys/vm/stat_interval 10
-write /proc/sys/vm/unprivileged_userfaultfd 0
-write /proc/sys/vm/want_old_faultaround_pte 0
-write /proc/sys/vm/swap_ratio_enable 1
-write /proc/sys/vm/swap_ratio 70
+write /sys/module/lowmemorykiller/parameters/minfree 0,0,0,0,0,0
+write /sys/module/lowmemorykiller/parameters/oom_reaper 0
+write /sys/module/lowmemorykiller/parameters/lmk_fast_run 0
+write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 0
 write /sys/module/process_reclaim/parameters/enable_process_reclaim 0
-
-if [ -w /sys/module/lowmemorykiller/parameters/minfree ]; then
-    pages_total=$((mem_total_kb / 4))
-    f0=$((pages_total * 6 / 100))
-    f1=$((pages_total * 5 / 100))
-    f2=$((pages_total * 4 / 100))
-    f3=$((pages_total * 3 / 100))
-    f4=$((pages_total * 2 / 100))
-    f5=$((pages_total * 15 / 1000))
-    write /sys/module/lowmemorykiller/parameters/minfree "${f0},${f1},${f2},${f3},${f4},${f5}"
-    write /sys/module/lowmemorykiller/parameters/oom_reaper 1
-    write /sys/module/lowmemorykiller/parameters/lmk_fast_run 1
-    write /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk 1
-fi
 
 # CPU/GPU/IO
 for dev_dir in /sys/block/*; do
