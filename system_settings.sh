@@ -25,7 +25,6 @@ settings put global animator_duration_scale 1.0
 # System/Other Settings.
 settings put global wifi_scan_always_enabled 1
 settings put global bluetooth_scan_always_enabled 1
-settings put global settings_enable_monitor_phantom_procs 0
 settings put global development_settings_enabled 0
 settings put global adb_enabled 0
 settings put global app_restriction_enabled 0
@@ -54,6 +53,37 @@ settings put secure adaptive_connectivity_enabled 0 2>/dev/null
 settings put global wifi_sleep_policy 2 2>/dev/null
 settings put global hibernating_enabled 0 2>/dev/null
 settings put global auto_revoke_permissions_disabled 1 2>/dev/null
+device_config put activity_manager max_phantom_processes 2147483647 2>/dev/null
+settings put global settings_enable_monitor_phantom_procs false 2>/dev/null
+
+settings put global cached_apps_freezer disabled 2>/dev/null
+device_config set_sync_disabled_for_tests persistent 2>/dev/null
+device_config put activity_manager_native_boot use_freezer false 2>/dev/null
+device_config put activity_manager use_freezer false 2>/dev/null
+device_config put activity_manager max_cached_processes 32 2>/dev/null
+device_config put activity_manager max_phantom_processes 2147483647 2>/dev/null
+settings put global settings_enable_monitor_phantom_procs false 2>/dev/null
+settings put global smart_manager_constants "" 2>/dev/null
+settings put global adaptive_battery_management_enabled 0 2>/dev/null
+settings put global app_standby_enabled 0 2>/dev/null
+settings put system background_power_saving_enable 0 2>/dev/null
+settings put secure miui_freezer_enable 0 2>/dev/null
+settings put global miui_freezer_enable 0 2>/dev/null
+setprop persist.sys.miui_freezer.enable false 2>/dev/null
+setprop persist.sys.gz.enable false 2>/dev/null
+settings put global oplus_freezer_enable 0 2>/dev/null
+settings put system oplus_freezer_enable 0 2>/dev/null
+settings put global hans_enable 0 2>/dev/null
+settings put secure hans_enable 0 2>/dev/null
+setprop persist.sys.oplus.hans.enable false 2>/dev/null
+setprop persist.sys.hans.enable false 2>/dev/null
+settings put global vivo_freezer_enable 0 2>/dev/null
+settings put system vivo_freezer_enable 0 2>/dev/null
+setprop persist.sys.pem.freezer.enable false 2>/dev/null
+settings put system hw_app_freezer_enable 0 2>/dev/null
+settings put global hw_app_freezer_enable 0 2>/dev/null
+setprop persist.sys.use_freezer false 2>/dev/null
+setprop ro.config.use_freezer false 2>/dev/null
 
 whitelist_packages() {
 	run_whitelist() {
