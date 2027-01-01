@@ -9,6 +9,13 @@
 # System-Thermal-Modifications:
 - Force System to use OS Kernel-Based Thermal Managements System while maintain device hardware safety.
 
+# System-CPU-Idle-States:
+- Turn on and off of Device CPU Idle States (also called C2 State on computers, servers, etc), may can either fix shutterings and laggings or causing instability on some Android device/hardware.
+
+# System-Userspace-LMKD-Modifications
+- Userspace Low Memory Killer Daemon (modern LMKD) was the new memory management system and it rely on Pressure Stall Information, or PSI instead of traditional min_free to work with. By modify using system.prop, it can prevent apps, softwares and system from being killed at the cost of device/hardware experience being laggy when device/hardware RAM usages is critical.
+- Use it only for Android device/hardware that doesn't had legacy LMK and is using modern LMKD, otherwise, expect problems.
+
 ## REQUIREMENTS/COMPATIBILITY:
 - Android 6 and/or Above.
 - Linux Kernel 3 and/or Above.

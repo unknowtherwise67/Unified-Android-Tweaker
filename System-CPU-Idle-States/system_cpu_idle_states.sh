@@ -9,5 +9,5 @@ write() {
 
 for c_state in /sys/*/system/cpu/*/cpuidle/state*
 do
-	write "$c_state/disable" #<1 or 0>
+	write "$c_state/disable" 0
 done

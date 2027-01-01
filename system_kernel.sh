@@ -529,6 +529,23 @@ if [ "$K_NUM" -ge 612 ] && [ -w /sys/kernel/sched_proxy_exec/enable ]; then
 fi
 
 # Memory
+write /proc/sys/vm/stat_interval 10
+write /proc/sys/vm/dirty_background_ratio 5
+write /proc/sys/vm/dirty_ratio 30
+write /proc/sys/vm/swappiness 100
+write /proc/sys/vm/vfs_cache_pressure 100
+write /proc/sys/vm/dirty_expire_centisecs 1500
+write /proc/sys/vm/dirty_writeback_centisecs 500
+write /proc/sys/vm/oom_dump_tasks 0
+write /proc/sys/vm/panic_on_oom 0
+write /proc/sys/vm/page-cluster 0
+write /proc/sys/vm/drop_caches 0
+write /proc/sys/vm/block_dump 0
+write /proc/sys/vm/laptop_mode 0
+write /proc/sys/vm/overcommit_kbytes 0
+write /proc/sys/vm/overcommit_memory 0
+write /proc/sys/vm/unprivileged_userfaultfd 0
+write /proc/sys/vm/oom_kill_allocating_task 0
 write /sys/module/lowmemorykiller/parameters/minfree 0,0,0,0,0,0
 write /sys/module/lowmemorykiller/parameters/oom_reaper 0
 write /sys/module/lowmemorykiller/parameters/lmk_fast_run 0
@@ -554,8 +571,8 @@ for dev_dir in /sys/block/*; do
 	if [ "$is_rotational" -eq 1 ]; then
 		write "$queue/rotational" 1
 		write "$queue/nomerges" 0
-		write "$queue/nr_requests" 256
-		write "$queue/read_ahead_kb" 2048
+		write "$queue/nr_requests" 128
+		write "$queue/read_ahead_kb" 512
 		write "$queue/max_sectors_kb" 128
 		write "$queue/max_sectors_kb" 256
 		write "$queue/max_sectors_kb" 512
@@ -563,8 +580,8 @@ for dev_dir in /sys/block/*; do
 	else
 		write "$queue/rotational" 0
 		write "$queue/nomerges" 2
-		write "$queue/nr_requests" 128
-		write "$queue/read_ahead_kb" 128
+		write "$queue/nr_requests" 4
+		write "$queue/read_ahead_kb" 4
 		write "$queue/max_sectors_kb" 128
 		write "$queue/max_sectors_kb" 256
 		write "$queue/max_sectors_kb" 512

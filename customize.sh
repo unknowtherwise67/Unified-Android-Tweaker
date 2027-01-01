@@ -11,7 +11,6 @@ ui_print "- Installing..."
 # Setting Permissions
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/service.sh" 0 0 0755
-set_perm "$MODPATH/system.prop" 0 0 0755
 set_perm "$MODPATH/system_settings.sh" 0 0 0755
 set_perm "$MODPATH/system_kernel.sh" 0 0 0755
 set_perm "$MODPATH/system_memory_bus_bandwidth.sh" 0 0 0755
